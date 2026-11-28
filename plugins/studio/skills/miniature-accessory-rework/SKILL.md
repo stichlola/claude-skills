@@ -140,3 +140,23 @@ rest, make the target active, re-enter Sculpt.
   Embree for simple queries. Use Blender only for renders and .blend files. Commercial alternatives seen:
   MeshLib (fast, paid licence for business), Meshy Auto Split API / Hi3D Split-to-Print (automatic splits with
   connectors, but seams not placed to hide on statues).
+
+## Cut line from the user's annotation (live-wire)
+- The user draws the cut in Blender with Annotate, Placement **Surface**. Read the strokes with
+  `bpy.data.annotations[...].layers/frames/strokes`, chain them by nearest endpoints into one loop,
+  and resample every 0.5 mm.
+- To snap the line to nearby grooves, run `scripts/livewire_annotazione.py`. It runs Dijkstra on the
+  mesh edges inside a 4 mm corridor around the annotation.
+  - Edge cost: `len*(0.08+((1-cav)/2)^2+0.25*(d/4)^2)`, where `cav` is normalized concavity
+    (+1 groove) and `d` is the distance from the annotation.
+  - Anchors every ~10 mm, each snapped to the most concave vertex within 2 mm.
+- Measured on Kāla: mean concavity along the line 0.53 against 0.04 for the raw annotation, mean
+  deviation 0.9 mm, 0.4 s on 370k faces. Snapping point by point (best vertex within 2.5 mm) is
+  worse: the line jumps from groove to groove.
+- Cut solid for a base loop: harmonic heightfield, 0.5 mm grid over the whole model. Dirichlet
+  values are the loop's z, plus z = plinth top for cells more than 20 mm outside the loop.
+  Solve with scipy `spsolve`, then build the prism up to z 300 with manifold.
+  - Upper piece = largest component of `model ^ prism`; base = model minus that piece.
+  - Check interference along +z.
+- Neck loop: PCA plane of the strokes, then w(θ) in 2° bins, blended to the mean towards the
+  centre. A single 8x3 magnet fits at the centre, where the surface is almost flat.
