@@ -80,6 +80,7 @@ rest, make the target active, re-enter Sculpt.
 - Draft message to the client (English), user sends it.
 
 ## 8. Splitting a big statue for shipping (dragon wings, Nov 2026)
+> SUPERATA per i tagli (heightfield, piani, tagli da script): usare la **Procedura standard di taglio** in fondo. Restano validi perni, magneti, ordine di montaggio.
 
 - Voxelize first (parity ray fill along one axis, 0.5 mm) and find the real contacts with connected-component
   tests: AI wings are fused along the back far lower than they look (membrane root down to z~62 on a 207 mm dragon),
@@ -141,7 +142,7 @@ rest, make the target active, re-enter Sculpt.
   MeshLib (fast, paid licence for business), Meshy Auto Split API / Hi3D Split-to-Print (automatic splits with
   connectors, but seams not placed to hide on statues).
 
-## Cut line from the user's annotation (live-wire)
+## [SUPERATA: vedi Procedura standard di taglio] Cut line from the user's annotation (live-wire)
 - The user draws the cut in Blender with Annotate, Placement **Surface**. Read the strokes with
   `bpy.data.annotations[...].layers/frames/strokes`, chain them by nearest endpoints into one loop,
   and resample every 0.5 mm.
@@ -161,7 +162,7 @@ rest, make the target active, re-enter Sculpt.
 - Neck loop: PCA plane of the strokes, then w(θ) in 2° bins, blended to the mean towards the
   centre. A single 8x3 magnet fits at the centre, where the surface is almost flat.
 
-## Seam that follows the geometry with clean cut faces: harmonic bisector (Kāla base, Nov 2026)
+## [SUPERATA: vedi Procedura standard di taglio] Seam that follows the geometry with clean cut faces: harmonic bisector (Kāla base, Nov 2026)
 
 Use this when the cut line is irregular (grooves between rocks, scale rows) and climbs steep faces. A
 single heightfield or plane through such a line grazes near-tangent walls and leaves teeth and slivers.
@@ -210,7 +211,7 @@ material behind a cut face, upper + base piece):
 - Render the cut faces with `scripts/render_pezzo_workbench.py` (Workbench, Smooth by Angle 30°, ortho
   camera placed 2.2 radii from a `--focus x y z r` point so nearer geometry does not hide the cut).
 
-## Cut lessons (Kāla, 28 Nov 2026)
+## [Storico, superata dalla Procedura standard di taglio] Cut lessons (Kāla, 28 Nov 2026)
 - **Streaky cut faces are shading, not geometry.** A mesh imported with `foreach_set` in Blender 4.1+
   is smooth, so flat caps fan their normals. Run `me.set_sharp_from_angle(angle=radians(30))` on every
   piece before rendering or showing it.
@@ -232,3 +233,48 @@ material behind a cut face, upper + base piece):
   (volume/area < 0.35 mm).
 - **Process:** the user wants every cut job done with `/squadra`, a preview in Blender before cutting,
   and a mandatory check of thin walls, teeth, interference and hygiene before showing the result.
+
+## Procedura standard di taglio (taglio_v2, 29 nov 2026)
+Unico processo per dividere una statua. Script in `scripts/taglio_v2/` (taglio_v2.py regia; cucitura_v2, campo_v2,
+separa_v2, perni_v2; bench.py banco; prep_casi.py prepara i casi .npz da Blender). Sostituisce heightfield, piani e
+bisettore armonico delle sezioni sopra.
+
+Passi con l'utente
+1. L'utente disegna la linea in Blender con **Annotate, Placement Surface** (anche approssimativa) e indica il verso di sfilo.
+2. Esporta il caso: `prep_casi.py` -> caso.npz (V, F in mm, S, L tratti, d sfilo, auto=1 se senza linea).
+3. Anteprima: `python taglio_v2.py caso.npz out` -> out/anteprima.png (rosso cucitura, verde linea utente,
+   arancio tratti spostati, magenta lembi previsti) + un dettaglio (raggio 12 mm) per ogni voce DA APPROVARE.
+   Mostrarla all'utente in Blender/immagine e **aspettare l'ok**.
+4. Taglio: `python taglio_v2.py caso.npz out --taglia [--approvo] [--perni] [--gioco 0.06] [--sformo 3]`.
+   Riusa out/cucitura.npz e verifica l'hash dell'ingresso (codice 8 se cambiato). Con voci DA APPROVARE serve `--approvo`
+   (codice 6 altrimenti), che si passa solo dopo l'ok esplicito dell'utente sulle immagini di dettaglio.
+
+Codici di uscita: 2 cancello fallito (pezzi in out/scartati/), 3 colonne non sfilabili, 6 manca --approvo, 7 ingresso
+non valido (isole > 1 mm3, gusci sovrapposti: "unire i gusci prima", mesh aperta), 8 hash diverso dall'anteprima.
+
+Controlli obbligatori (cancello a due livelli, gia' nello script)
+- BLOCCANTI: interferenza lungo d, sovrapposizione, non-manifold, degeneri, doppi, aghi < 0.005 mm, autointersezioni
+  nuove, isole, denti, volume perso, pareti sottili: densita' (taglio + pelle nuova < 0.8 mm entro 4 mm) <= 0.12 mm2/mm
+  di cucitura, ogni regione <= 5 mm2 e <= 10 mm (piu' grande solo in tratto DA APPROVARE con --approvo).
+- AVVISI (pezzi consegnati con riga AVVISI): bozzi oltre 2 mm dal bordo (0.6 max / 0.2 p95), tempo > 60 s.
+- Ingresso: isole < 1 mm3 tolte e riportate a parte.
+- Pulizia: pulisci con hmin 0.01, poi sciogli (collassa le facce autointersecanti), se serve liscia_locale.
+- Dopo: igiene mesh-hygiene sugli STL riletti e numeri riportati all'utente; mai consegnare un pezzo di scartati/.
+- Banco dopo ogni modifica agli script: `python bench.py --metodo taglio_v2.py --out finaleN`, poi `--perni --no-render`.
+
+Numeri del banco (finale3, senza perni)
+| caso | esito | interf mm3 | sottile mm2/mm (s/s) | regione max area/lung (s ; s) | bozzi max >2mm | igiene | isole | vol perso | tempo s |
+|---|---|---|---|---|---|---|---|---|---|
+| kala_base | OK (1 lembo approvato) | 0 | 0.094/0.043 | 7.43/18.4 ; 3.92/7.0 | 0.57/0.58 | 0 | 1/1 | 0.087% | 67 |
+| kala_collo | OK | 0 | 0.055/0.097 | 0.52/3.1 ; 4.26/9.3 | 0.40/0.40 | 0 | 1/1 | 0.005% | 15 |
+| karna_base | NON PASSA (lembo 5.8 mm2, 12.1 mm) | 0 | 0.099/0.068 | 5.76/12.1 ; 3.46/6.7 | 0.79/0.94 | 0 | 1/1 | 0.072% | 121 |
+| senza_linea | OK | 0 | 0.057/0.073 | 0.86/4.3 ; 1.25/6.8 | 0.57/0.56 | 0 | 1/1 | 0.003% | 37 |
+Con --perni: tutti "OK con avvisi" (bozzi, tempo), interferenza e igiene 0; karna regione max 4.11 mm2 / 9.8 mm; 76/18/142/49 s.
+
+Limiti noti
+- karna_base: lembo di pelle sopra 12.1 mm a 0.22 mm a 1.45 mm dalla cucitura, dovuto alla lama radente; non lo prevede
+  l'anteprima. Da correggere nel campo.
+- Soglie pareti sottili (0.12, 5, 10) tarate sui 4 casi (+20%); soglie dei lembi previsti (2 mm2 / 6 mm) scelte a mano.
+- Soglia bozzi da decidere con l'utente; con i perni la superano tutti; magnete su kala_collo non riverificato.
+- Il banco approva da solo (approvo=True): nel lavoro vero l'utente guarda anteprima_approva*.png.
+- Tempi 15-140 s; aghi < 0.01 mm solo riportati, bloccano sotto 0.005.
