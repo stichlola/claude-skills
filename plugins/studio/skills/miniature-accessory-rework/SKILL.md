@@ -95,6 +95,16 @@ rest, make the target active, re-enter Sculpt.
 - Fast path without agents or Blender: `pip install manifold3d trimesh pymeshlab`. Load the STL with trimesh, wrap
   it in `manifold3d.Manifold(Mesh(vert_properties=float32, tri_verts=uint32))`: a 1.2 M-face body loads in ~3 s and a
   disc-limited plane cut (`M ^ cutter`, `M - cutter`, `decompose()` for islands) takes well under a second.
+- Generic joint recipe (Vritra, Nov 2026): label voxels per piece (wings = free above the shoulder + membrane more than
+  1.5 mm outboard of the eroded body core; arm = disc plane across the thick-voxel arm axis), revoxelise the mesh in the
+  joint frame (rows e1,e2,d) and turn the labels into a heightfield G along d (mid air-gap, or the shared face): zero
+  pull-out interference by construction. Fix-ups must not oscillate: move a fragment only if no voxel of the other main
+  piece crosses the cut. Interpolated G between differently labelled columns shaves 0.1-0.5 mm slivers off the skin
+  (wings lost ~175 mm3 in ~700 bits); unions of the slivers back into the piece do NOT fuse (touching faces -> islands),
+  so accept and report them. Odd columns can leave a 0.5 mm "needle" through the piece: add a cylinder to the cutter.
+  Pin/magnet candidates = faces lying on the cutter (open3d distance < 0.02), prefiltered with open3d rays on the uncut
+  skin, then the manifold wall test; an AI dragon sitting on its base with mid-gap cuts has few real contact faces, so
+  magnets often do not fit anywhere (report it). Code: adi silverman/vritra_pezzi/script (vlib.py, v2-v8).
 - Interactive add-ons (CatPin etc.) are mouse/modal tools, not scriptable: the user draws, we check and render.
 - Body joints (Nov 2026, Karna v3): base cut as a heightfield in coordinates sheared along a tilted assembly
   direction (no undercut by construction, legs over the tail block a vertical pull); neck as a plane limited to a
