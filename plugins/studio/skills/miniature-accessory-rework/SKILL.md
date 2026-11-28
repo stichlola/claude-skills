@@ -209,3 +209,26 @@ material behind a cut face, upper + base piece):
   a mask around the coarse zero set leaves holes in the blade.
 - Render the cut faces with `scripts/render_pezzo_workbench.py` (Workbench, Smooth by Angle 30°, ortho
   camera placed 2.2 radii from a `--focus x y z r` point so nearer geometry does not hide the cut).
+
+## Cut lessons (Kāla, 28 Nov 2026)
+- **Streaky cut faces are shading, not geometry.** A mesh imported with `foreach_set` in Blender 4.1+
+  is smooth, so flat caps fan their normals. Run `me.set_sharp_from_angle(angle=radians(30))` on every
+  piece before rendering or showing it.
+- **Live-wire line:** remove the backtracks before using it.
+  - When a vertex repeats in the Dijkstra path, cut out the loop between the two visits.
+  - Then remove the small self-crossings in plan view. If you skip this, the inside/outside test of the
+    loop fails and the cut tears.
+- **A heightfield or a single spanning surface grazing the rock walls** leaves teeth, slivers and
+  fringes. The user rejects it.
+  - Plane cuts keep the faces clean but follow the line only roughly (RMS 4.5 mm).
+  - Use the harmonic bisector (section above).
+- **Saw teeth on the cut edge** (thin walls next to the cut): `scripts/rimuovi_denti_taglio.py`.
+  - Voxel grid 0.15 mm in a 3 mm band sheared on the cut, binary opening r = 3-4 voxels.
+  - Keep only the components touching the cut. Marching cubes (gaussian 0.8, level 0.3, field padded
+    with 4 layers below the cut), then subtract with manifold.
+  - If a large chunk comes loose (it was held by a thin wall), give it to the other piece.
+- **Fragments disconnected by the cut:** "the largest one stays, the others go to the other piece"
+  only works for real pieces (wing tips, tail). Thin slivers do not go to the other piece: drop them
+  (volume/area < 0.35 mm).
+- **Process:** the user wants every cut job done with `/squadra`, a preview in Blender before cutting,
+  and a mandatory check of thin walls, teeth, interference and hygiene before showing the result.
