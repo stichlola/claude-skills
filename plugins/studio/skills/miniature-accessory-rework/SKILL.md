@@ -160,3 +160,52 @@ rest, make the target active, re-enter Sculpt.
   - Check interference along +z.
 - Neck loop: PCA plane of the strokes, then w(θ) in 2° bins, blended to the mean towards the
   centre. A single 8x3 magnet fits at the centre, where the surface is almost flat.
+
+## Seam that follows the geometry with clean cut faces: harmonic bisector (Kāla base, Nov 2026)
+
+Use this when the cut line is irregular (grooves between rocks, scale rows) and climbs steep faces. A
+single heightfield or plane through such a line grazes near-tangent walls and leaves teeth and slivers.
+
+`scripts/taglio_bisettore_armonico.py in.npz out_dir` (V, F, plus Annotate strokes S/L or a vertex loop
+`path`; lift must be +z; ~30 s on 370k faces):
+
+1. Directed live-wire on mesh edges. Same cost as above, plus a penalty (`--back 4`) for edges that go
+   backwards in plan relative to the drawn line, so the seam itself has no undercut.
+2. Min-cut on the face graph between the two sides of the seam (scipy `maximum_flow`, capacity low in
+   grooves). It labels every skin face upper/lower and finds the extra rings where other parts touch
+   (Kāla: one 52 mm ring across the tail tip resting on the base), so they are cut in a groove too.
+3. Solve Laplace inside the solid with phi = +1 on the upper skin and -1 on the lower skin: 1 mm grid
+   everywhere, 0.3 mm grid in a 4 mm tube around the seam. The surface phi = 0 passes through the seam,
+   enters along the bisector of the two skins and cannot touch the skin anywhere else.
+4. Draft constraint: in every column, voxels under lower skin are fixed to -1 and voxels above upper skin
+   to +1, set back 0.9 mm from the seam in plan (`--arretra`). Without it the surface bulges under the
+   base rocks; with no set-back it leaves a 0.3 mm feather edge all along the seam.
+5. Marching cubes of phi = 0 (masked to the solid plus 3 voxels of air), thickened to a 0.06 mm blade
+   (`--kerf`), `model - blade`, `decompose()`, `simplify(0.002)`.
+
+Measured on Kāla (`scripts/misure_taglio.py original.npz pieces...`; thin = less than 0.8 mm of
+material behind a cut face, upper + base piece):
+
+| method | thin cut area mm2 | lift interference mm3 (worst step) |
+|---|---|---|
+| harmonic heightfield through the loop | 756 + 65 | 0 by construction |
+| 2 fitted planes + voxel opening of the teeth | 37 + 52 | not re-measured (seam only roughly on the line) |
+| harmonic bisector, no draft constraint | 17 + 13 | 157 |
+| harmonic bisector + draft, no set-back | 226 + 21 | 10 |
+| harmonic bisector + draft, set-back 0.9 | 56 + 11 | 11.5 |
+
+- What is left: 11.5 mm3 of interference at 2 mm of lift (8 at 1 mm, 0 from 15 mm), mostly where the
+  seam drops 9 mm down a vertical rock face; 354 mm3 lost to the kerf; ~460 flat triangles per piece
+  (run `mesh-hygiene` before export); three paired 3 mm bumps on the cut faces. Tell the user.
+- Check first whether the seam is liftable at all: cast rays up from the upper skin and sum the area that
+  has lower skin above it (Kāla: 4 mm2 of 80 000). If that is large, move the line, not the cut surface.
+- Rejected: splitting the skin along the seam and capping both pieces with one shared mesh (collar strips
+  plus a harmonic membrane, or an obstacle-constrained heightfield). Volume is conserved exactly and the
+  pieces mate with no boolean, but where the seam runs vertically or folds back in plan the cap crosses
+  the skin (-2 to -32 mm3 of inverted volume) or blocks the lift (50 mm3).
+- Traps: vertex ids from `scipy.sparse.csgraph` are int32, so `a * n_vertices + b` edge keys overflow
+  on 185k vertices (cast to int64). Taubin smoothing of the open blade pulls its border inside the skin
+  and the blade stops separating: smooth the field, not the mesh. Compute occupancy on the whole fine box;
+  a mask around the coarse zero set leaves holes in the blade.
+- Render the cut faces with `scripts/render_pezzo_workbench.py` (Workbench, Smooth by Angle 30°, ortho
+  camera placed 2.2 radii from a `--focus x y z r` point so nearer geometry does not hide the cut).
