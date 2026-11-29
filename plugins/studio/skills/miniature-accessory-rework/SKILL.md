@@ -278,3 +278,27 @@ Limiti noti
 - Soglia bozzi da decidere con l'utente; con i perni la superano tutti; magnete su kala_collo non riverificato.
 - Il banco approva da solo (approvo=True): nel lavoro vero l'utente guarda anteprima_approva*.png.
 - Tempi 15-140 s; aghi < 0.01 mm solo riportati, bloccano sotto 0.005.
+
+## taglio_v2, v3 version (efficiency, 29 Nov 2026)
+Same commands as before (`python taglio_v2.py caso.npz out` for the preview, then add `--taglia [--approvo] [--perni]`).
+The package is self-contained: no fixed paths to the bench. The only external path is the Blender default, which the
+`BLENDER` env var overrides.
+- **Local work:** cut only a crop around the seam (16k-464k faces), then rejoin the untouched rest.
+- **Phi field:** narrow band, faster solver.
+- **Gate checks:** run in parallel, only near the cut (`cancello_v3.py`).
+- **Lift-off interference:** rays instead of booleans.
+
+Bench results, fresh run on the same day (time in s; old in brackets):
+
+| case | v3 | old | gain | v3 with pins |
+|---|---|---|---|---|
+| kala_base | 34 | (100) | 2.9x | 40 |
+| kala_collo | 11 | (22) | 2.1x | 13 |
+| karna_base | 61 | (180) | 3.0x | 62 |
+| senza_linea | 26 | (53) | 2.0x | 33 |
+
+- **Quality:** same as before. Pieces are byte-identical on 3 cases; on karna_base, 59 vertices on the lower piece moved
+  by ≤0.017 mm. All 4 cases still have 0 interference, 0 non-manifold/degenerate/duplicate faces, 0 teeth and 1/1 islands.
+- **Deterministic:** two runs give identical pieces.
+- **Not yet verified:** rotated case, other clearances, peak memory.
+- **Still open:** the karna_base flap (5.8 mm²) and the bumps of up to 1.1 mm on karna's cut faces.

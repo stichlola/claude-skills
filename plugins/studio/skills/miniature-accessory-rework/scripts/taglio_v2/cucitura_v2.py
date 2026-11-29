@@ -11,24 +11,19 @@ Passi (trova_cucitura):
     con vincoli di monotonia lungo d (faccia sopra => la pelle piu' avanti lungo d e' sopra), libero in una fascia attorno ai
     cicli e alle violazioni, preferenza debole per l'etichetta di partenza. Poi di nuovo pulizia.
  5. se la violazione resta > 0.5 mm2: cerca d entro 20 gradi, la riporta in rep (d_proposta) e la usa solo se serve.
-taglia(caso, out_dir): per il banco, passa la cucitura v2 come `path` allo script della skill (come metodo_attuale.py).
+(interfaccia del banco: taglio_v2.taglia)
 """
-import numpy as np, trimesh, open3d as o3d, os, sys, json, time, subprocess, importlib.util
+import numpy as np, trimesh, open3d as o3d, os, sys, json, time, subprocess
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import maximum_flow, breadth_first_order, connected_components
 
 H = os.path.dirname(os.path.abspath(__file__))
-SK = 'C:/Users/david/Desktop/coding/claude-skills/plugins/studio/skills/miniature-accessory-rework/scripts/taglio_bisettore_armonico.py'
-BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe'
+BLENDER = os.environ.get('BLENDER', 'C:/Program Files/Blender Foundation/Blender 5.1/blender.exe')   # solo per l'anteprima
 
 
-def _carica_modulo(nome, p):
-    sp = importlib.util.spec_from_file_location(nome, p); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
-
-
-T = _carica_modulo('tba_skill', SK)                                   # concavita, livewire, anelli_extra (sola lettura)
-rot_dz = _carica_modulo('metodo_attuale_ro', os.path.join(H, 'metodo_attuale.py')).rot_dz
+import base_tba as T                                                   # concavita, livewire, anelli_extra (copie locali)
+rot_dz = T.rot_dz
 T32 = lambda x: o3d.core.Tensor(np.ascontiguousarray(x, np.float32))
 nrm = lambda a: a / np.linalg.norm(a)
 SOGLIA_SFIL = 0.5       # mm2
@@ -42,6 +37,21 @@ def scena(V, F):
 
 
 # ------------------------------------------------------------------ igiene
+def _chiave_righe(Q):
+    """chiave int64 1D con lo stesso ordine lessicografico delle righe intere di Q (None se non entra in 62 bit)"""
+    mn = Q.min(0); R = Q - mn; ex = [int(x) + 1 for x in R.max(0)]
+    if ex[0] * ex[1] * ex[2] >= 2 ** 62: return None
+    return (R[:, 0] * ex[1] + R[:, 1]) * ex[2] + R[:, 2]
+
+
+def _unique_righe(Q, **kw):
+    """come np.unique(Q, axis=0, **kw) per Q intera n x 3, ma su chiave 1D (stesso risultato, molto piu' veloce)"""
+    k = _chiave_righe(Q)
+    if k is None: return np.unique(Q, axis=0, **kw)
+    r = np.unique(k, **kw)
+    return r
+
+
 def salda(V, F):
     """doppi (posizioni uguali a 0.001 mm): saldati se la mesh resta chiusa e manifold, altrimenti si tengono se la mesh e' chiusa
     per indici. Mesh aperta: stop con rimando a mesh-hygiene."""
@@ -49,7 +59,7 @@ def salda(V, F):
     def chiusa(F_, n):
         e = np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), axis=1)
         _, c = np.unique(e[:, 0] * n + e[:, 1], return_counts=True); return int((c != 2).sum())
-    _, idx, inv = np.unique(np.round(V / 0.001).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+    _, idx, inv = _unique_righe(np.round(V / 0.001).astype(np.int64), return_index=True, return_inverse=True); inv = inv.ravel()
     nd = len(V) - len(idx); info = {'doppi': int(nd)}
     if nd and os.environ.get('CUCITURA_SALDA', '1') == '0': info['nota'] = 'saldatura disattivata (CUCITURA_SALDA=0)'
     elif nd:
@@ -61,13 +71,12 @@ def salda(V, F):
             F2 = lab[F]; ok = (F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2]); F2 = F2[ok]
             e = np.sort(np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 0]]]), axis=1); k = e[:, 0] * n + e[:, 1]
             u, c = np.unique(k, return_counts=True); bad = np.unique(np.c_[u[c != 2] // n, u[c != 2] % n])
-            fs = np.sort(F2, axis=1); dupf = len(fs) - len(np.unique(fs, axis=0))
+            fs = np.sort(F2, axis=1); kf = _chiave_righe(fs); dupf = len(fs) - (len(np.unique(kf)) if kf is not None else len(np.unique(fs, axis=0)))
             if len(bad) == 0 and dupf == 0:
                 V2 = np.zeros((n, 3)); V2[lab] = V; nl = int(tieni.sum())
                 info.update(saldati=int(nd - (np.bincount(inv)[tieni] - 1).sum()), lasciati=int((np.bincount(inv)[tieni] - 1).sum()), facce_tolte=int((~ok).sum()))
                 if nl: info['nota'] = 'alcuni doppi non saldabili senza rompere la mesh: restano (topologia per indici chiusa); pulire con mesh-hygiene prima di esportare'
-                if chiusa(F2, n) == 0: return V2, F2, info
-                break
+                return V2, F2, info          # bad vuoto: ogni spigolo ha 2 facce, quindi chiusa(F2, n) == 0
             vb = np.zeros(n, bool); vb[bad] = True; orig = np.zeros(len(V), bool); orig[vb[lab]] = True
             tieni[inv[orig]] = True
         info.update(saldati=0, nota_saldatura='saldatura non riuscita')
@@ -89,7 +98,68 @@ def prepara(V, F):
     g['cap'] = np.maximum(1000 * el * (0.03 + ((1 - cm) / 2) ** 2), 1.0)
     de = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); df = np.tile(np.arange(len(F)), 3)
     k = de[:, 0] * len(V) + de[:, 1]; o = np.argsort(k); g['hk'], g['hf'] = k[o], df[o]
-    g['sc'] = scena(V, F); return g
+    g['sc'] = scena(V, F); g['_cache'] = {}; return g
+
+
+def _celle(g, s=1.0):
+    """centri faccia raggruppati in celle di s mm: (centri delle celle, cella di ogni faccia, mezza diagonale)"""
+    C = g['_cache']
+    if 'celle' not in C:
+        k = np.floor(g['cen'] / s).astype(np.int64); key = _chiave_righe(k)
+        if key is None: _, first, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
+        else: _, first, inv = np.unique(key, return_index=True, return_inverse=True)
+        C['celle'] = ((k[first] + 0.5) * s, inv.ravel(), s * np.sqrt(3) / 2)
+    return C['celle']
+
+
+def _entro(g, tree, R, ub, gia=None):
+    """facce con tree.query(centro, distance_upper_bound=ub)[0] <= R (R <= ub), stesso risultato: le celle tutte dentro o tutte
+    fuori si decidono dal centro della cella, si interrogano solo le facce delle celle di bordo (e non gia' vere in `gia`)"""
+    cen = g['cen']; out = np.zeros(len(cen), bool)
+    if tree.n == 0: return out
+    cc, inv, h = _celle(g)
+    dc = tree.query(cc, distance_upper_bound=R + h + 1e-3)[0]
+    dentro = dc <= R - h - 1e-6; bordo = ~dentro & (dc <= R + h + 1e-6)
+    out = dentro[inv]; m = bordo[inv]
+    if gia is not None: m &= ~gia
+    i = np.where(m)[0]
+    if len(i): out[i] = tree.query(cen[i], distance_upper_bound=ub)[0] <= R
+    return out
+
+
+def _hs(a):
+    import hashlib
+    a = np.ascontiguousarray(a); return hashlib.sha1(a.view(np.uint8)).hexdigest() + str(a.dtype) + str(a.shape)
+
+
+def _cr(g):
+    """centri/aree/normali come li calcola _viol senza argomenti (prodotto vettoriale), calcolati una volta per mesh"""
+    c = g['_cache']
+    if 'cr' not in c:
+        V, F = g['V'], g['F']; cr = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        c['cr'] = (V[F].mean(1), 0.5 * np.linalg.norm(cr, axis=1), cr / np.maximum(np.linalg.norm(cr, axis=1, keepdims=True), 1e-12))
+    return c['cr']
+
+
+def _viol_g(g, side, d, modo='g'):
+    """_viol su tutta la pelle con cache per (modo, side, d). modo 'g': centri/aree/normali di prepara (come in monotono);
+    'cr': prodotto vettoriale (come sfilabilita)"""
+    hs = _hs(side); key = ('viol', modo, hs, np.asarray(d, float).tobytes()); c = g['_cache']
+    if key not in c:
+        sl = c.setdefault('scene_low', {})               # scena della pelle sotto per etichette (le ultime 2): la usano i due modi
+        if hs not in sl:
+            if len(sl) >= 2: sl.pop(next(iter(sl)))
+            sl[hs] = scena(g['V'], g['F'][~side])
+        if modo == 'g': c[key] = _viol(g['V'], g['F'], side, d, sc_low=sl[hs], cen=g['cen'], area=g['area'], fn=g['tm'].face_normals)
+        else:
+            ce, ar, fn = _cr(g); c[key] = _viol(g['V'], g['F'], side, d, sc_low=sl[hs], cen=ce, area=ar, fn=fn)
+    return c[key]
+
+
+def ctx(g):
+    """dati gia' calcolati per chi riusa la cucitura (anteprima -> taglio): non vanno in cucitura.npz ne' nel json"""
+    return {'scena': g['sc'], 'V': g['V'], 'F': g['F'], 'centri': g['cen'], 'aree': g['area'], 'normali': g['tm'].face_normals,
+            'tm': g['tm'], 'concavita': g['cn'], 'face_adjacency': g['fa'], 'face_adjacency_edges': g['fe']}
 
 
 def faccia_di(g, a, b):
@@ -112,7 +182,9 @@ def mincut(g, free, hardU, pu, pv, pc, us=None, ut=None):
     archi u->v di capacita' c (tagliato se u sopra e v sotto). us/ut: capacita' S->f / f->T per le facce libere.
     Ritorna l'etichetta (True = sopra) delle facce libere."""
     nf = int(free.sum()); idx = np.full(len(free), -1, np.int64); idx[free] = np.arange(nf); S, Tn = nf, nf + 1
-    fu, fv = free[pu], free[pv]; R, C, W = [], [], []
+    fu, fv = free[pu], free[pv]; k = fu | fv
+    if not k.all(): pu, pv, pc, fu, fv = pu[k], pv[k], pc[k], fu[k], fv[k]
+    R, C, W = [], [], []
     m = fu & fv; R.append(idx[pu[m]]); C.append(idx[pv[m]]); W.append(pc[m])
     m = fu & ~fv & ~hardU[pv]; R.append(idx[pu[m]]); C.append(np.full(m.sum(), Tn)); W.append(pc[m])
     m = ~fu & fv & hardU[pu]; R.append(np.full(m.sum(), S)); C.append(idx[pv[m]]); W.append(pc[m])
@@ -138,7 +210,7 @@ def lati_da_cucitura(g, path, h=1.0, Rn=2.0, Rb=8.0):
     hardU[Lf] = True; hardL[Rf] = True; hardU[conf] = False; hardL[conf] = False
     fa, cap, nF = g['fa'], g['cap'], g['nF']
     pu = np.r_[fa[:, 0], fa[:, 1]]; pv = np.r_[fa[:, 1], fa[:, 0]]; pc = np.r_[cap, cap]
-    ks = cKDTree(campiona(g['V'], [path], 0.5)); near = ks.query(g['cen'], distance_upper_bound=Rn + 0.1)[0] <= Rn
+    ks = cKDTree(campiona(g['V'], [path], 0.5)); near = _entro(g, ks, Rn, Rn + 0.1)
     vk = np.floor(g['cen'] / h).astype(np.int64); vk = (vk[:, 0] * 73856093) ^ (vk[:, 1] * 19349663) ^ (vk[:, 2] * 83492791)
     m = ~near[fa[:, 0]] & ~near[fa[:, 1]] & (vk[fa[:, 0]] == vk[fa[:, 1]])
     nc, cl = connected_components(coo_matrix((np.ones(m.sum()), (fa[m, 0], fa[m, 1])), shape=(nF, nF)), directed=False)
@@ -149,7 +221,7 @@ def lati_da_cucitura(g, path, h=1.0, Rn=2.0, Rb=8.0):
     # rifinitura
     bd = side[fa[:, 0]] != side[fa[:, 1]]
     if bd.any():
-        kb = cKDTree(g['cen'][np.unique(fa[bd])]); band = kb.query(g['cen'], distance_upper_bound=Rb + 0.1)[0] <= Rb
+        kb = cKDTree(g['cen'][np.unique(fa[bd])]); band = _entro(g, kb, Rb, Rb + 0.1)
         free = band & ~(hardU | hardL); hU2 = (side & ~free) | hardU
         lab, _ = mincut(None, free, hU2, pu, pv, pc); side = hU2.copy(); side[free] = lab
     return side
@@ -171,6 +243,29 @@ def cicli(g, side):
     # orientamento: il mezzo spigolo che sta nella faccia sopra
     a0, b0 = e[:, 0], e[:, 1]; inU = faccia_di(g, a0, b0) == fU
     A = np.where(inU, a0, b0); B = np.where(inU, b0, a0)
+    A = A.astype(np.int64); B = B.astype(np.int64); hk = A * g['nV'] + B
+    if len(np.unique(hk)) != len(hk): return _cicli_lento(g, side, A, B, fU)
+    cur = fU.astype(np.int64).copy(); v = B; cc = np.full(len(A), -1, np.int64); att = np.arange(len(A))
+    for _ in range(64):                                        # mezzo spigolo v->c nella faccia cur; si gira finche' la faccia opposta e' sotto
+        r = F[cur[att]]; k = np.argmax(r == v[att, None], axis=1); c = r[np.arange(len(att)), (k + 1) % 3]
+        gopp = faccia_di(g, c, v[att]); fine = ~side[gopp]
+        cc[att[fine]] = c[fine]; cur[att[~fine]] = gopp[~fine]; att = att[~fine]
+        if not len(att): break
+    else: raise RuntimeError('giro attorno al vertice %d non chiuso' % v[att[0]])
+    pos = {x: i for i, x in enumerate(hk.tolist())}; nk = (v * g['nV'] + cc).tolist()
+    nxt = [pos[x] for x in nk]; Al = A.tolist(); seen = np.zeros(len(A), bool); loops = []
+    for h0 in range(len(A)):
+        if seen[h0]: continue
+        cyc = []; h = h0
+        while not seen[h]:
+            seen[h] = True; cyc.append(Al[h]); h = nxt[h]
+        loops.append(np.array(cyc, np.int64))
+    return loops
+
+
+def _cicli_lento(g, side, A, B, fU):
+    """versione originale (mezzi spigoli ripetuti)"""
+    F = g['F']
     nxt = {}; start = {}
     for i in range(len(A)): start[(int(A[i]), int(B[i]))] = int(fU[i])
     Fl = F.tolist(); sl = side
@@ -220,12 +315,22 @@ def concav_media(g, lp):
 
 # ------------------------------------------------------------------ pulizia isole
 def pulisci(g, side, min_area=MIN_AREA_ISOLA, min_sp=MIN_SPIGOLI):
+    # componenti calcolate una volta; dopo ogni ribaltamento si fondono solo lungo gli spigoli di bordo diventati interni.
+    # Etichette rinumerate per faccia minima (come connected_components): stesse componenti, stesso ordine, stesse somme.
     side = side.copy(); fa = g['fa']; a = g['area']; nflip = 0; aflip = 0.0
-    for _ in range(8):
-        same = side[fa[:, 0]] == side[fa[:, 1]]
-        n, lab = connected_components(coo_matrix((np.ones(same.sum()), (fa[same, 0], fa[same, 1])), shape=(g['nF'], g['nF'])), directed=False)
-        ar = np.bincount(lab, weights=a, minlength=n); bd = ~same
-        nb = np.bincount(lab[fa[bd, 0]], minlength=n) + np.bincount(lab[fa[bd, 1]], minlength=n)
+    same = side[fa[:, 0]] == side[fa[:, 1]]
+    n, lab = connected_components(coo_matrix((np.ones(same.sum()), (fa[same, 0], fa[same, 1])), shape=(g['nF'], g['nF'])), directed=False)
+    bE = fa[~same]
+    for it in range(8):
+        if it:
+            ns = side[bE[:, 0]] == side[bE[:, 1]]
+            if ns.any():
+                pr = lab[bE[ns]]
+                n2, cl = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(n, n)), directed=False)
+                mn = np.full(n2, n, np.int64); np.minimum.at(mn, cl, np.arange(n)); rk = np.empty(n2, np.int64); rk[np.argsort(mn)] = np.arange(n2)
+                lab = rk[cl][lab]; n = n2; bE = bE[~ns]
+        ar = np.bincount(lab, weights=a, minlength=n)
+        nb = np.bincount(lab[bE[:, 0]], minlength=n) + np.bincount(lab[bE[:, 1]], minlength=n)
         lab_side = np.zeros(n, bool); lab_side[lab] = side
         prot = np.zeros(n, bool)
         for s in (True, False):
@@ -253,10 +358,11 @@ def _viol(V, F, side, d, sorgenti=None, sc_low=None, cen=None, area=None, fn=Non
     if fn is None: fn = cr / np.maximum(np.linalg.norm(cr, axis=1, keepdims=True), 1e-12)
     up = np.where(side)[0] if sorgenti is None else sorgenti
     if len(up) == 0: return 0.0, up, up
-    D = np.tile(d, (len(up), 1)); hit = np.zeros(len(up), bool); gl = np.zeros(len(up), np.int64)
-    for o in (cen[up] + d * 1e-3, cen[up] - fn[up] * EPS_IN):
-        r = sc_low.cast_rays(T32(np.c_[o, D])); t = r['t_hit'].numpy(); h = np.isfinite(t) & (t > 0.02) & ~hit
-        gl[h] = low[r['primitive_ids'].numpy()[h].astype(np.int64)]; hit |= h
+    D = np.tile(d, (len(up), 1)); n = len(up)              # un solo cast con i due gruppi di raggi (stessi raggi, stesso esito)
+    r = sc_low.cast_rays(T32(np.r_[np.c_[cen[up] + d * 1e-3, D], np.c_[cen[up] - fn[up] * EPS_IN, D]]))
+    t = r['t_hit'].numpy(); pid = r['primitive_ids'].numpy()
+    h1 = np.isfinite(t[:n]) & (t[:n] > 0.02); h2 = np.isfinite(t[n:]) & (t[n:] > 0.02) & ~h1; hit = h1 | h2
+    gl = np.zeros(n, np.int64); gl[h1] = low[pid[:n][h1].astype(np.int64)]; gl[h2] = low[pid[n:][h2].astype(np.int64)]
     return float(area[up][hit].sum()), up[hit], gl[hit]
 
 
@@ -264,12 +370,8 @@ def _viol_spess(g, side, d, spess=SPESS, sub=None):
     """spessore: il punto p a `spess` mm sotto una faccia sopra (sotto) appartiene allo stesso pezzo, quindi la colonna da p
     lungo +d (-d) deve uscire dal solido da pelle sopra (sotto). Coppie (u, v) = violazione se u sopra e v sotto.
     Ritorna (area mm2 delle facce in violazione, u, v)"""
-    sub = np.arange(g['nF']) if sub is None else sub
-    c = g['cen'][sub]; fn = g['tm'].face_normals[sub]; p = c - fn * spess
-    ins = g['sc'].compute_occupancy(T32(p)).numpy() > 0.5; sub, p = sub[ins], p[ins]; U, Vv = [], []; A = 0.0
-    for sg in (1, -1):
-        r = g['sc'].cast_rays(T32(np.c_[p, np.tile(sg * d, (len(p), 1))])); t = r['t_hit'].numpy(); ok = np.isfinite(t)
-        f = sub[ok]; h = r['primitive_ids'].numpy()[ok].astype(np.int64); k = f != h; f, h = f[k], h[k]
+    sub = np.arange(g['nF']) if sub is None else sub; U, Vv = [], []; A = 0.0
+    for sg, (f, h) in zip((1, -1), _raggi_spess_base(g, d, sub, spess)):
         bad = (side[f] & ~side[h]) if sg == 1 else (side[h] & ~side[f])
         if sg == 1: U.append(f[bad]); Vv.append(h[bad])
         else: U.append(h[bad]); Vv.append(f[bad])
@@ -277,13 +379,25 @@ def _viol_spess(g, side, d, spess=SPESS, sub=None):
     return A, np.concatenate(U), np.concatenate(Vv)
 
 
+def _raggi_spess_base(g, d, sub, spess):
+    """da p = centro - spess*normale (solo p dentro il solido) lungo +d e -d: [(f, h) per +d, (f, h) per -d], h = prima faccia
+    colpita. Non dipende dalle etichette: in cache per (d, sub, spess)"""
+    key = ('rsp', np.asarray(d, float).tobytes(), float(spess), _hs(sub)); C = g['_cache']
+    if key in C: return C[key]
+    c = g['cen'][sub]; fn = g['tm'].face_normals[sub]; p = c - fn * spess
+    ins = g['sc'].compute_occupancy(T32(p)).numpy() > 0.5; sub, p = sub[ins], p[ins]; n = len(p); out = []
+    r = g['sc'].cast_rays(T32(np.r_[np.c_[p, np.tile(d, (n, 1))], np.c_[p, np.tile(-d, (n, 1))]]))
+    tt = r['t_hit'].numpy(); pp = r['primitive_ids'].numpy()
+    for j in range(2):
+        t = tt[j * n:(j + 1) * n]; ok = np.isfinite(t)
+        f = sub[ok]; h = pp[j * n:(j + 1) * n][ok].astype(np.int64); k = f != h; out.append((f[k], h[k]))
+    C[key] = out; return out
+
+
 def raggi_spess(g, d, sub, spess=SPESS):
     """vincoli di spessore (stessa forma di raggi): da p = centro - spess*normale lungo +d e -d, prima uscita dal solido"""
-    c = g['cen'][sub]; fn = g['tm'].face_normals[sub]; p = c - fn * spess
-    ins = g['sc'].compute_occupancy(T32(p)).numpy() > 0.5; sub, p = sub[ins], p[ins]; U, Vv, Sr = [], [], []
-    for sg in (1, -1):
-        r = g['sc'].cast_rays(T32(np.c_[p, np.tile(sg * d, (len(p), 1))])); t = r['t_hit'].numpy(); ok = np.isfinite(t)
-        f = sub[ok]; h = r['primitive_ids'].numpy()[ok].astype(np.int64); k = f != h; f, h = f[k], h[k]
+    U, Vv, Sr = [], [], []
+    for sg, (f, h) in zip((1, -1), _raggi_spess_base(g, d, sub, spess)):
         if sg == 1: U.append(f); Vv.append(h)
         else: U.append(h); Vv.append(f)
         Sr.append(f)
@@ -308,12 +422,12 @@ def ritorni_pianta(V, lp, d):
 # ------------------------------------------------------------------ monotonia
 def raggi(g, d, sub):
     """vincoli di monotonia per le facce `sub`: raggi lungo +d e -d dal centro (appena fuori) e da EPS_IN dentro il solido"""
-    c = g['cen'][sub]; fn = g['tm'].face_normals[sub]; D = np.tile(d, (len(sub), 1)); U, Vv, Sr = [], [], []
-    for o in (c + d * 1e-3, c - fn * EPS_IN):
-        for sg in (1, -1):
-            oo = o if sg == 1 else (o - 2e-3 * d if o is not None else o)
-            r = g['sc'].cast_rays(T32(np.c_[oo, sg * D])); t = r['t_hit'].numpy(); ok = np.isfinite(t) & (t > 0.02)
-            f = sub[ok]; h = r['primitive_ids'].numpy()[ok].astype(np.int64); k = f != h; f, h = f[k], h[k]
+    c = g['cen'][sub]; fn = g['tm'].face_normals[sub]; D = np.tile(d, (len(sub), 1)); U, Vv, Sr = [], [], []; n = len(sub)
+    gr = [(o if sg == 1 else o - 2e-3 * d, sg) for o in (c + d * 1e-3, c - fn * EPS_IN) for sg in (1, -1)]
+    r = g['sc'].cast_rays(T32(np.concatenate([np.c_[oo, sg * D] for oo, sg in gr]))); tt = r['t_hit'].numpy(); pp = r['primitive_ids'].numpy()
+    for j, (oo, sg) in enumerate(gr):
+            t = tt[j * n:(j + 1) * n]; ok = np.isfinite(t) & (t > 0.02)
+            f = sub[ok]; h = pp[j * n:(j + 1) * n][ok].astype(np.int64); k = f != h; f, h = f[k], h[k]
             if sg == 1: U.append(f); Vv.append(h)          # f sopra => h (piu' avanti) sopra
             else: U.append(h); Vv.append(f)                # h (piu' indietro) sopra => f sopra
             Sr.append(f)
@@ -327,29 +441,31 @@ def monotono(g, side0, loops, d, rounds=4, R1=0.0, R2=6.0, k_pref=150.0, k_mono=
     ks = cKDTree(campiona(V, loops, 0.5)); Rmax = R2 + 4.0 * rounds + 2
     k_spess = k_mono if k_spess is None else k_spess
     def VIOL(sd):
-        v, fu, gl = _viol(V, F, sd, d, cen=g['cen'], area=a, fn=fnr)
+        v, fu, gl = _viol_g(g, sd, d)
         if spess > 0:
             v2, u2, w2 = _viol_spess(g, sd, d, spess, sub=np.where(zona)[0]); v, fu, gl = v + v2, np.r_[fu, u2], np.r_[gl, w2]
         return v, fu, gl
     zona = np.ones(g['nF'], bool)
-    v0, fu0, gl0 = _viol(V, F, side0, d, cen=g['cen'], area=a, fn=fnr)
-    dl = ks.query(g['cen'], distance_upper_bound=Rmax)[0]; zona = dl <= Rmax
-    if len(fu0): zona |= cKDTree(g['cen'][np.r_[fu0, gl0]]).query(g['cen'], distance_upper_bound=Rmax)[0] <= Rmax
+    v0, fu0, gl0 = _viol_g(g, side0, d)
+    zona = _entro(g, ks, Rmax, Rmax); free0 = _entro(g, ks, R1, Rmax)
+    if len(fu0): zona |= _entro(g, cKDTree(g['cen'][np.r_[fu0, gl0]]), Rmax, Rmax, gia=zona)
     v0, fu0, gl0 = VIOL(side0); best = (v0, side0, 0); hist = [round(v0, 2)]
     pu, pv, src = raggi(g, d, np.where(zona)[0]); pc = k_mono * np.maximum(a[src], 0.01)
     if spess > 0:
         qu, qv, qs = raggi_spess(g, d, np.where(zona)[0], spess); pu, pv, pc = np.r_[pu, qu], np.r_[pv, qv], np.r_[pc, k_spess * np.maximum(a[qs], 0.01)]
     kp = np.full(len(a), k_pref)
     if rif is not None:     # fedelta': lontano piu' di r_fed mm dal disegno l'etichetta di partenza costa k_fed (sopra lo spessore, sotto lo sfilo)
-        kp[cKDTree(rif).query(g['cen'], distance_upper_bound=r_fed)[0] > r_fed] = k_fed
+        kp[~_entro(g, cKDTree(rif), r_fed, r_fed)] = k_fed
     us = np.where(side0, kp * a, 0.0); ut = np.where(side0, 0.0, kp * a)
-    side = side0; xu, xv = np.zeros(0, np.int64), np.zeros(0, np.int64); fu_, gl_ = fu0, gl0; free = dl <= R1
+    side = side0; xu, xv = np.zeros(0, np.int64), np.zeros(0, np.int64); fu_, gl_ = fu0, gl0; free = free0
     for it in range(rounds):
         if best[0] <= 0.05: break
         if len(fu_):
-            kv = cKDTree(g['cen'][np.r_[fu_, gl_]]); free |= kv.query(g['cen'], distance_upper_bound=R2 + 0.1)[0] <= R2
+            kv = cKDTree(g['cen'][np.r_[fu_, gl_]]); free |= _entro(g, kv, R2, R2 + 0.1, gia=free)
         xu, xv = np.r_[xu, fu_], np.r_[xv, gl_]                     # violazioni dirette: sopra -> sotto colpita
-        PU, PV = np.r_[Au, pu, xu], np.r_[Av, pv, xv]; PC = np.r_[Ac, pc, 4 * k_mono * np.maximum(a[xu], 0.01)]
+        # solo gli archi con un estremo libero (mincut ignora gli altri): stessi archi, stesso ordine
+        ka, kr, kx = free[Au] | free[Av], free[pu] | free[pv], free[xu] | free[xv]
+        PU, PV = np.r_[Au[ka], pu[kr], xu[kx]], np.r_[Av[ka], pv[kr], xv[kx]]; PC = np.r_[Ac[ka], pc[kr], (4 * k_mono * np.maximum(a[xu], 0.01))[kx]]
         hardU = side0 & ~free
         lab, _ = mincut(g, free, hardU, PU, PV, PC, us, ut)
         side = side0.copy(); side[free] = lab; side, _ = pulisci(g, side)
@@ -400,17 +516,18 @@ def sezioni(g, p0, d, offs, hint):
     """per ogni offset lungo d: anello di sezione che contiene l'indizio (segue il baricentro). Area con segmenti orientati
     dalla normale delle facce, senza ordinare i punti. Ritorna lista (offset, area, punti ordinati o None, hint)"""
     V, F, tm = g['V'], g['F'], g['tm']; h = (V - p0) @ d; fh = h[F]; lo, hi = min(offs) - 1, max(offs) + 1
-    sl = np.where((fh.max(1) >= lo) & (fh.min(1) <= hi))[0]; FE = tm.faces_unique_edges[sl]; EU = tm.edges_unique
+    fmx, fmn = fh.max(1), fh.min(1); sl = np.where((fmx >= lo) & (fmn <= hi))[0]; FE = tm.faces_unique_edges[sl]; EU = tm.edges_unique
     fn = tm.face_normals[sl]; e1 = nrm(np.cross(d, [1, 0, 0] if abs(d[0]) < .9 else [0, 1, 0])); e2 = np.cross(d, e1)
-    res = {}
+    fmx, fmn = fmx[sl], fmn[sl]; res = {}
     def una(o, hint):
-        hv = h - o + 1e-7; s = hv > 0
-        cr = s[EU[FE, 0]] != s[EU[FE, 1]]; st = cr.sum(1) == 2
+        cf = np.where((fmx >= o - 1e-6) & (fmn <= o + 1e-6))[0]           # le altre facce non attraversano il piano
+        FEc = FE[cf]; hA, hB = h[EU[FEc, 0]] - o + 1e-7, h[EU[FEc, 1]] - o + 1e-7
+        cr = (hA > 0) != (hB > 0); st = cr.sum(1) == 2
         if not st.any(): return None
-        fe = FE[st]; c = cr[st]; ea = np.where(c[:, 0], fe[:, 0], fe[:, 1]); eb = np.where(c[:, 2], fe[:, 2], fe[:, 1])
+        fe = FEc[st]; c = cr[st]; ea = np.where(c[:, 0], fe[:, 0], fe[:, 1]); eb = np.where(c[:, 2], fe[:, 2], fe[:, 1])
         ue, inv = np.unique(np.r_[ea, eb], return_inverse=True); ia, ib = inv[:len(ea)], inv[len(ea):]
-        va, vb = EU[ue, 0], EU[ue, 1]; tt = hv[va] / (hv[va] - hv[vb]); X = V[va] + tt[:, None] * (V[vb] - V[va])
-        p, q = X[ia], X[ib]; tg = np.cross(d, fn[st]); flip = ((q - p) * tg).sum(1) < 0
+        va, vb = EU[ue, 0], EU[ue, 1]; hva, hvb = h[va] - o + 1e-7, h[vb] - o + 1e-7; tt = hva / (hva - hvb); X = V[va] + tt[:, None] * (V[vb] - V[va])
+        p, q = X[ia], X[ib]; tg = np.cross(d, fn[cf[st]]); flip = ((q - p) * tg).sum(1) < 0
         p, q = np.where(flip[:, None], q, p), np.where(flip[:, None], p, q); ia2 = np.where(flip, ib, ia); ib2 = np.where(flip, ia, ib)
         n, lab = connected_components(coo_matrix((np.ones(len(ia)), (ia, ib)), shape=(len(ue), len(ue))), directed=False)
         sa = 0.5 * np.cross(p - p0, q - p0) @ d; area = np.bincount(lab[ia], weights=sa, minlength=n)
@@ -508,12 +625,23 @@ def semplifica_ciclo(g, lp):
     return lp if ok.all() else None
 
 
+def _livewire(g, S, L, CR, d):
+    """T.livewire con cache (attuale_concav rifa' lo stesso calcolo con CR=4)"""
+    key = ('lw', _hs(np.asarray(S, float)), _hs(np.asarray(L)), float(CR), np.asarray(d, float).tobytes()); C = g['_cache']
+    if key not in C:
+        try: C[key] = (T.livewire(g['V'], g['tm'], g['cn'], S, L, CR=CR, lift=d), None)
+        except SystemExit as e: C[key] = (None, e)
+    p, e = C[key]
+    if e is not None: raise SystemExit(*e.args)
+    return p
+
+
 def livewire_robusto(g, S, L, d):
     """live-wire della skill; se salta tra ancore, riprova con corridoio piu' largo"""
     err = None
     for CR in (4.0, 6.0, 9.0, 14.0):
         try:
-            lp = T.livewire(g['V'], g['tm'], g['cn'], S, L, CR=CR, lift=d)
+            lp = _livewire(g, S, L, CR, d)
             lp = semplifica_ciclo(g, lp)
             if lp is not None: return lp, CR
         except SystemExit as e:
@@ -538,7 +666,7 @@ def lembi_previsti(g, side, d, loops, r=6.0, amin=0.5):
     """pelle entro r mm dalla cucitura che dopo il taglio avra' meno di SPESS mm di materiale sfilabile dietro (_viol_spess sul
     lato finale): dove resteranno bordi sottili che lo sfilo non permette di ispessire. Regioni > amin mm2 per l'anteprima.
     Ritorna (facce, [{area, lunghezza, centro, punti}])"""
-    kd = cKDTree(campiona(g['V'], loops, 0.5)); zs = np.where(kd.query(g['cen'], distance_upper_bound=r)[0] <= r)[0]
+    kd = cKDTree(campiona(g['V'], loops, 0.5)); zs = np.where(_entro(g, kd, r, r))[0]
     _, U, Vv = _viol_spess(g, side, d, SPESS, sub=zs); f = np.unique(np.r_[U, Vv]); f = f[np.isin(f, zs)]
     if len(f) == 0: return f.astype(np.int64), []
     c = g['cen'][f]; p = cKDTree(c).query_pairs(0.8, output_type='ndarray')
@@ -563,21 +691,21 @@ def trova_cucitura(caso, out_dir=None):
     side = orienta(g, lati_da_cucitura(g, path0), d)
     side, rep['pulizia_1'] = pulisci(g, side)
     loops = cicli(g, side); main, extra = principale(g, loops, path0)
-    v0 = sfilabilita(V, F, side, d); rep['sfil_dopo_mincut'] = round(v0, 2); rep['t_mincut'] = round(time.time() - t0, 1)
+    v0 = _viol_g(g, side, d, 'cr')[0]; rep['sfil_dopo_mincut'] = round(v0, 2); rep['t_mincut'] = round(time.time() - t0, 1)
     if v0 > 0.05 and os.environ.get('CUCITURA_MONO', '1') != '0':
         side, rep['monotonia'] = monotono(g, side, [main] + extra, d)
         loops = cicli(g, side); main, extra = principale(g, loops, path0)
-    vd = sfilabilita(V, F, side, d); rep['sfil_d_caso'] = round(vd, 3); d_usata = d; rep['t_monotonia'] = round(time.time() - t0, 1)
+    vd = _viol_g(g, side, d, 'cr')[0]; rep['sfil_d_caso'] = round(vd, 3); d_usata = d; rep['t_monotonia'] = round(time.time() - t0, 1)
     main_ps = None
     if SPESS > 0 and os.environ.get('CUCITURA_SPESS', '1') != '0':
         # spessore (integrazione): pelle sopra con meno di SPESS mm di materiale che si possa sfilare dietro (lembi lungo pareti
         # quasi parallele a d): secondo min-cut con i vincoli di spessore, solo se non peggiora la sfilabilita'
-        ks0 = cKDTree(campiona(V, [main] + extra, 0.5)); zs = np.where(ks0.query(g['cen'], distance_upper_bound=12)[0] <= 12)[0]
+        ks0 = cKDTree(campiona(V, [main] + extra, 0.5)); zs = np.where(_entro(g, ks0, 12, 12))[0]
         vs0 = _viol_spess(g, side, d, SPESS, sub=zs)[0]; rep['spessore_prima_mm2'] = round(vs0, 2)
         if vs0 > 0.5:
             rif = campiona(V, [path0], 0.25) if auto else _strokes(caso)
             s2, m2 = monotono(g, side, [main] + extra, d, spess=SPESS, k_spess=0.2e5, rif=rif, r_fed=float(os.environ.get('CUCITURA_RFED', '3.0')))
-            vs1 = _viol_spess(g, s2, d, SPESS, sub=zs)[0]; v2 = sfilabilita(V, F, s2, d); rep['spessore_dopo_mm2'] = round(vs1, 2); rep['spessore_min_cut'] = m2
+            vs1 = _viol_spess(g, s2, d, SPESS, sub=zs)[0]; v2 = _viol_g(g, s2, d, 'cr')[0]; rep['spessore_dopo_mm2'] = round(vs1, 2); rep['spessore_min_cut'] = m2
             if v2 <= max(vd, 0.05) + 1e-6 and vs1 < vs0:
                 main_ps = main; side, vd = s2, v2; loops = cicli(g, side); main, extra = principale(g, loops, path0)
             else: rep['spessore_rifiutato'] = {'sfil': round(v2, 3), 'spessore': round(vs1, 2)}
@@ -588,7 +716,7 @@ def trova_cucitura(caso, out_dir=None):
         best = None
         for vv, gr, dv in cand[:2]:
             if gr == 0: continue
-            s2, m2 = monotono(g, side, [main] + extra, dv); v2 = sfilabilita(V, F, s2, dv)
+            s2, m2 = monotono(g, side, [main] + extra, dv); v2 = _viol_g(g, s2, dv, 'cr')[0]
             if best is None or v2 < best[0]: best = (v2, gr, dv, s2, m2)
         if best is not None:
             rep['d_proposta'] = np.round(best[2], 4).tolist(); rep['d_proposta_gradi'] = best[1]; rep['sfil_d_proposta'] = round(best[0], 3)
@@ -597,7 +725,7 @@ def trova_cucitura(caso, out_dir=None):
                 loops = cicli(g, side); main, extra = principale(g, loops, path0)
     rep['d_usata'] = np.round(d_usata, 4).tolist(); rep['d_cambiata'] = bool(not np.allclose(d_usata, d))
     side = orienta(g, side, d_usata)
-    rep['sfilabilita'] = round(sfilabilita(V, F, side, d_usata), 3)
+    rep['sfilabilita'] = round(_viol_g(g, side, d_usata, 'cr')[0], 3)
     rep['anelli_extra'] = descrivi_anelli(g, extra); rep['anelli_sotto_10'] = int(sum(len(e) < MIN_SPIGOLI for e in extra))
     rep['cucitura'] = descrivi_anelli(g, [main])[0]; rep['ripetuti'] = int(len(main) - len(np.unique(main)))
     rep['ritorni_pianta_mm'] = round(ritorni_pianta(V, main, d_usata), 1); rep['incroci_pianta'] = incroci_pianta(V, main, d_usata)
@@ -620,7 +748,8 @@ def trova_cucitura(caso, out_dir=None):
                                                   'punti': np.round(q[::4], 2).tolist()})
         rep['spostata_per_spessore'] = tr; rep['scarto_max_fuori_spostamenti'] = round(float(d1[~far].max()) if (~far).any() else 0.0, 2)
     lf, rep['lembi_previsti'] = lembi_previsti(g, side, d_usata, [main] + extra)
-    cuc = {'path': main, 'extra': extra, 'side': side, 'd': d_usata, 'rep': rep, 'V': V, 'F': F, '_g': g, 'lembi_facce': lf}
+    for k in ('scene_low', 'cr'): g['_cache'].pop(k, None)       # memoria: le scene della pelle sotto non servono piu'
+    cuc = {'path': main, 'extra': extra, 'side': side, 'd': d_usata, 'rep': rep, 'V': V, 'F': F, '_g': g, 'lembi_facce': lf, '_ctx': ctx(g)}
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         np.savez(os.path.join(out_dir, 'cucitura.npz'), path=main, extra=np.concatenate(extra) if extra else np.zeros(0, np.int64),
@@ -632,7 +761,7 @@ def trova_cucitura(caso, out_dir=None):
 def attuale_concav(caso, cuc):
     """solo la concavita' media della cucitura attuale della skill (live-wire sugli stessi tratti): per il cancello, ~1 s"""
     g = cuc['_g']; V = g['V']; d = nrm(np.asarray(caso['d'], float))
-    try: p = T.livewire(V, g['tm'], g['cn'], np.asarray(caso['S'], float), np.asarray(caso['L']).astype(int), lift=d)
+    try: p = _livewire(g, np.asarray(caso['S'], float), np.asarray(caso['L']).astype(int), 4.0, d)
     except SystemExit as e: return {'errore': str(e)}
     return {'concav_media': round(concav_media(g, p), 3)}
 
@@ -745,34 +874,6 @@ def anteprima(caso, cuc, png, lama=None, el=22.0, centro=None, raggio=12.0):
     os.remove(tmp); os.remove(bp)
     if not os.path.exists(png): raise RuntimeError('anteprima fallita: ' + ' | '.join((r.stdout + r.stderr).strip().splitlines()[-4:]))
     return png
-
-
-# ------------------------------------------------------------------ banco
-def taglia(caso, out_dir):
-    os.makedirs(out_dir, exist_ok=True); cuc = trova_cucitura(caso, out_dir); d = cuc['d']; R = rot_dz(d)
-    inp = os.path.join(out_dir, 'in_ruotato.npz'); np.savez(inp, V=cuc['V'] @ R.T, F=cuc['F'], path=cuc['path'])
-    extra = os.environ.get('METODO_ARGS', '').split()
-    if os.environ.get('CUCITURA_LATI') == '1':
-        # variante: lo script della skill riceve anche i lati v2 (monotoni, anelli puliti) al posto del suo min-cut; nessun file modificato
-        import io, contextlib
-        sd, ex = cuc['side'].copy(), list(cuc['extra']); orig = T.anelli_extra; T.anelli_extra = lambda *a_, **k_: (sd, ex)
-        argv = sys.argv; sys.argv = [SK, inp, out_dir, '--lift', '0', '0', '1'] + extra; buf = io.StringIO(); rc = 0
-        try:
-            with contextlib.redirect_stdout(buf): T.main()
-        except SystemExit as e: rc = 1; buf.write(str(e))
-        finally: T.anelli_extra = orig; sys.argv = argv
-        r = type('R', (), {})(); r.stdout, r.stderr, r.returncode = buf.getvalue(), '', rc
-    else:
-        r = subprocess.run([sys.executable, SK, inp, out_dir, '--lift', '0', '0', '1'] + extra, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    log = (r.stdout + r.stderr).strip().splitlines(); open(os.path.join(out_dir, 'log.txt'), 'w').write('\n'.join(log)); os.remove(inp)
-    if r.returncode != 0 or not os.path.exists(os.path.join(out_dir, 'sopra.npz')): raise RuntimeError('metodo fallito: ' + ' | '.join(log[-3:]))
-    out = {}
-    for k in ('sopra', 'sotto'):
-        z = np.load(os.path.join(out_dir, k + '.npz')); out[k] = (z['V'] @ R, z['F'])
-    out['cucitura'] = np.load(os.path.join(out_dir, 'cucitura.npy')) @ R
-    rp = os.path.join(out_dir, 'rep.json'); note = {'cucitura_v2': cuc['rep']}
-    if os.path.exists(rp): note['skill'] = json.load(open(rp))
-    out['note'] = note; return out
 
 
 def main():

@@ -3,7 +3,7 @@ Misure da perni_magneti_manifold.py (skill miniature-accessory-rework): tasca ma
 
   candidati(sopra, sotto, lama, d, r, prof, ...) -> punti validi sulla faccia di taglio (+ misure)
   aggiungi(sopra, sotto, lama, d, tipo='auto', perno_d=3.0, perno_prof=4.0, gioco=0.15, magnete=(8.2, 3.2)) -> {'sopra','sotto','rep'}
-  taglia(caso, out_dir)  interfaccia del banco: pezzi della baseline (baseline/<caso>/*.npz, sistema ruotato) + aggiungi -> mondo
+  (interfaccia del banco: taglio_v2.taglia)
 
 Regole: perni con asse parallelo a d (lo sfilo resta libero): maschio sul pezzo sotto, foro con gioco sul pezzo sopra.
 Basi: >= 2 perni (3 se c'e' posto, disposti a triangolo scaleno = antirotazione e verso unico), distanza >= 30% del diametro
@@ -13,7 +13,7 @@ e' confrontato con quello atteso integrato con i raggi (stop se lo scarto supera
 import numpy as np, manifold3d as m3, open3d as o3d, os, sys, time, json
 from scipy.spatial import cKDTree, ConvexHull
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-from metodo_attuale import rot_dz
+from base_tba import rot_dz
 
 PARETE = 1.2        # parete minima attorno a fori e tasche
 MARG_CUC = 1.5      # distanza dalla cucitura oltre il raggio
@@ -367,19 +367,3 @@ def aggiungi(sopra, sotto, lama, d=(0, 0, 1), tipo='auto', perno_d=3.0, perno_pr
     return {'sopra': (V1 @ R, F1), 'sotto': (V2 @ R, F2), 'rep': rep}
 
 
-# ---------------------------------------------------------------- banco
-TIPO = {'kala_base': 'base', 'karna_base': 'base', 'kala_collo': 'collo', 'senza_linea': 'collo'}
-
-
-def taglia(caso, out_dir):
-    os.makedirs(out_dir, exist_ok=True); n = caso['nome']; bd = os.path.join(H, 'baseline', n)
-    ld = lambda k: (lambda z: (z['V'], z['F']))(np.load(os.path.join(bd, k + '.npz')))
-    so, st, la = ld('sopra'), ld('sotto'), ld('lama')
-    # pezzi della baseline: sistema ruotato (d -> +z); mondo = V @ rot_dz(d)
-    out = aggiungi(so, st, la, (0, 0, 1), tipo=TIPO.get(n, 'auto'))
-    R = rot_dz(caso['d']); rep = out['rep']
-    json.dump(rep, open(os.path.join(out_dir, 'perni_rep.json'), 'w'), indent=1)
-    for k in ('sopra', 'sotto'): np.savez(os.path.join(out_dir, k + '.npz'), V=out[k][0], F=out[k][1])   # sistema ruotato
-    cp = os.path.join(bd, 'cucitura.npy')
-    return {'sopra': (out['sopra'][0] @ R, out['sopra'][1]), 'sotto': (out['sotto'][0] @ R, out['sotto'][1]),
-            'cucitura': np.load(cp) @ R if os.path.exists(cp) else None, 'note': rep}

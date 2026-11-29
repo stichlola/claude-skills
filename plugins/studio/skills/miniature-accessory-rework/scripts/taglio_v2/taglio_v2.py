@@ -22,7 +22,9 @@ taglia(caso, out_dir) e' l'interfaccia del banco (bench.py): ritorna i pezzi anc
 import numpy as np, os, sys, json, time, shutil, hashlib
 H = os.path.dirname(os.path.abspath(__file__))
 if H not in sys.path: sys.path.insert(0, H)
-import cucitura_v2 as CU, campo_v2 as CA, separa_v2 as SE, perni_v2 as PE, bench as BE   # noqa: E402
+import cucitura_v2 as CU, campo_v2 as CA, separa_v2 as SE, perni_v2 as PE, misure as BE, cancello_v3 as CV   # noqa: E402
+# cancello: cancello_v3 (stesse misure di misure.py, piu' veloce, in thread); CANCELLO=misure torna alle misure originali (confronto)
+CANCELLO = os.environ.get('CANCELLO', 'v3')
 
 # pareti sottili (< 0.8 mm entro 4 mm dal taglio, taglio + pelle nuova): una regola per tutti i casi.
 #  densita' = area sottile / lunghezza della cucitura <= SOTT_DENS (mm2 per mm: una fascia media larga 0.12 mm lungo il bordo,
@@ -190,13 +192,21 @@ def controlla_cucitura(caso, cuc):
     return ko
 
 
-def controlla(caso, pezzi, cuc, rep_sep, gioco, perni_rep=None, tempo=None, approvo=False):
+def controlla(caso, pezzi, cuc, rep_sep, gioco, perni_rep=None, tempo=None, approvo=False, ctx=None):
     """cancello finale a due livelli: misure del banco (bench.igiene / interf / facce_taglio) sui pezzi cosi' come consegnati.
-    bloccanti -> pezzi in scartati/; avvisi -> pezzi consegnati con la riga AVVISI"""
+    bloccanti -> pezzi in scartati/; avvisi -> pezzi consegnati con la riga AVVISI.
+    ctx: contesto dell'originale (ctx['so'] = scena gia' costruita, p.es. dalla cucitura); solo con cancello_v3"""
     from scipy.spatial import cKDTree
     n = caso.get('nome', '?'); oV, oF = np.asarray(caso['V'], float), np.asarray(caso['F'], np.int64); d = np.asarray(cuc['d'], float)
-    so = BE.scena(oV, oF); mo = BE.Mf(oV, oF); m = {}; bl = []; av = []
-    g = {k: BE.igiene(*pezzi[k], rif=(so, oV, oF)) for k in ('sopra', 'sotto')}; m['igiene'] = g
+    m = {}; bl = []; av = []; v3 = CANCELLO != 'misure'; m['cancello_impl'] = 'cancello_v3' if v3 else 'misure'
+    if v3:
+        ctx = CV.contesto(None, oV, oF, {} if ctx is None else ctx); so = ctx['so']
+        with CV.ThreadPoolExecutor(1) as ex_:              # Mf dell'originale in parallelo ai controlli (manifold rilascia il GIL)
+            fmo = ex_.submit(CV.Mf, oV, oF); g, fc, ctx = CV.controlli_paralleli(pezzi, so, oV, oF, d, ctx=ctx); mo = fmo.result()
+    else:
+        so = BE.scena(oV, oF); mo = BE.Mf(oV, oF)
+        g = {k: BE.igiene(*pezzi[k], rif=(so, oV, oF)) for k in ('sopra', 'sotto')}
+    m['igiene'] = g
     for k in ('sopra', 'sotto'):
         for q in ('non_manifold', 'degeneri', 'doppi', 'facce_collassate', 'aghi_<0.005', 'autoint_nuove'):
             if g[k].get(q): bl.append('%s %s %d' % (k, q, g[k][q]))
@@ -207,7 +217,7 @@ def controlla(caso, pezzi, cuc, rep_sep, gioco, perni_rep=None, tempo=None, appr
     if m['sovrapposizione'] > 0: bl.append('sovrapposizione %.3f mm3' % m['sovrapposizione'])
     it = BE.interf(A, B, d); m['interf_d'] = {str(k): round(v, 3) for k, v in it.items()}; m['interf_d_max'] = round(max(it.values()), 3)
     if m['interf_d_max'] > INTERF_MAX: bl.append('interferenza allo sfilo %.2f mm3 > %.2f' % (m['interf_d_max'], INTERF_MAX))
-    fc = {k: BE.facce_taglio(so, oV, *pezzi[k], d) for k in ('sopra', 'sotto')}
+    if not v3: fc = {k: BE.facce_taglio(so, oV, *pezzi[k], d) for k in ('sopra', 'sotto')}
     zona = [p for _, pts in da_approvare(cuc['rep']) for p in pts]; kz = cKDTree(np.asarray(zona, float)) if zona else None
     m['lembi_approvati'] = []
     for k in ('sopra', 'sotto'):
@@ -235,8 +245,11 @@ def controlla(caso, pezzi, cuc, rep_sep, gioco, perni_rep=None, tempo=None, appr
         m['tempo_s'] = round(tempo, 1)
         if tempo > TEMPO_AVVISO: av.append('tempo %.0f s > %.0f (dipende dalla macchina)' % (tempo, TEMPO_AVVISO))
     try:   # bordo reale del taglio sulla pelle (pezzo sotto) contro la cucitura pianificata
-        import trimesh
-        tm = trimesh.Trimesh(*pezzi['sotto'], process=False); tm.merge_vertices(); cap = so.compute_distance(BE.T32(tm.triangles_center)).numpy() > 0.03
+        ps_ = (ctx or {}).get('prep', {}).get('sotto', {}) if v3 else {}
+        if 'tm' in ps_ and 'capm' in ps_: tm, cap = ps_['tm'], ps_['capm']        # trimesh saldato e cap del pezzo sotto, gia' fatti dal cancello
+        else:
+            import trimesh
+            tm = trimesh.Trimesh(*pezzi['sotto'], process=False); tm.merge_vertices(); cap = so.compute_distance(BE.T32(tm.triangles_center)).numpy() > 0.03
         fa = tm.face_adjacency; e = tm.face_adjacency_edges[cap[fa[:, 0]] != cap[fa[:, 1]]]; bp = 0.5 * (tm.vertices[e[:, 0]] + tm.vertices[e[:, 1]])
         Pc = CU.campiona(cuc['V'], [cuc['path']] + list(cuc['extra']), 0.25); db = cKDTree(Pc).query(bp)[0]
         m['bordo_reale_da_cucitura_mm'] = {'p95': round(float(np.percentile(db, 95)), 2), 'max': round(float(db.max()), 2)}
@@ -290,7 +303,12 @@ def esegui(caso, out_dir, taglio=True, perni=False, gioco=0.06, sformo=3.0, ante
             v, f, r = SE.pulisci(*P_[k], zona=SE.zona_lama(lama[0], 6.0)); v, f, r['frammenti'] = togli_frammenti(v, f); pezzi[k] = (v, f); note['pulisci_perni_' + k] = r
         tempi['perni'] = round(time.time() - t1, 1)
     tempi['totale_senza_controllo'] = round(time.time() - t0, 1)
-    t1 = time.time(); m = controlla(caso, pezzi, cuc, S_['rep'], gioco, prep, tempo=time.time() - t0, approvo=approvo)
+    ctx = {}    # contesto unico dell'originale: la scena open3d della cucitura serve anche al cancello se la mesh e' la stessa
+    cx = cuc.get('_ctx') or {}
+    if 'scena' in cx and np.array_equal(np.asarray(caso['V'], float), cx['V']) and np.array_equal(np.asarray(caso['F'], np.int64), cx['F']):
+        ctx['so'] = cx['scena']
+    t1 = time.time(); m = controlla(caso, pezzi, cuc, S_['rep'], gioco, prep, tempo=time.time() - t0, approvo=approvo, ctx=ctx)
+    m['scena_riusata'] = 'so' in ctx and ctx.get('so') is cx.get('scena')
     tempi['controllo'] = round(time.time() - t1, 1); note['cancello'] = m; note['tempi'] = tempi
     note['riga_finale'] = riga_finale(caso['nome'], m)
     dove = _salva(out_dir, pezzi, '' if m['ok'] else 'scartati'); note['pezzi_in'] = dove
