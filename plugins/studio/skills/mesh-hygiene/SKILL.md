@@ -48,6 +48,14 @@ Big boolean results (a 2.6 M-triangle base with several Tripo parts unioned in) 
 fills holes that open new bad edges nearby. The script loops up to 30 rounds; always read the DOPO line and run it
 again on `cleaned.blend` if non_manifold is still above 0.
 
+## Booleans: simplify first, never after
+
+Decimate every cutter / fill shape **before** the boolean (pymeshlab quadric edge collapse with `preservetopology`,
+`planarquadric`, `optimalplacement`; keep the decimated shape only if it is still watertight and its volume moved < 3 %),
+then boolean with manifold3d. Marching-cubes cutters for engraved dice gave 0.6-1.5 M-face results that made the
+3D Print Toolbox and renders crawl; decimating the boolean *result* afterwards (and then `dissolve_degenerate`) reopened
+3-8 non-manifold edges per die and left hundreds of slivers. Decimating the cutters first keeps the result light and clean.
+
 ## Print vs game meshes
 
 - **Print (STL/3MF):** everything above, and the result must be watertight (0 non-manifold, positive volume).
