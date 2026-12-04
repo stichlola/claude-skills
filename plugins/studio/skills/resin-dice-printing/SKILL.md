@@ -49,13 +49,19 @@ a strip of fin on the die. Build every fin in three zones:
   straight (Hoffman: 0.2 mm contacts placed touching each other) with about half the contact area.
 - **Overlap into the model only 0.05-0.1 mm**, never more: a deep overlap turns the tip into part of the die.
   Union fin and die (manifold3d) so the STL is one closed body, and check hygiene.
-- Keep the fin **0.3-0.5 mm beside the edge** on the lower face, not on the edge and not on a vertex.
+- Keep the fin **0.3-0.5 mm beside the edge** on the lower face, not on the edge and not on a vertex: stop every
+  fin **2-3 mm short of the vertices**, so fins never join into L shapes or closed cells (suction, trapped resin).
 - Fins too thin at the contact can fail (prints detach or the corner stretches about 0.5 mm): if that happens,
   go up to 0.25 mm contact before thickening the body.
 - Removal: soak the die in warm water (40-50 C) for a few minutes before cutting, then cut fins **before the
   final cure** (green resin is softer), flush cutter flat on the face, starting from the neck. Sand the
   remaining tooth marks 400 -> 800 wet.
 - Support even the d6 - do not print it flat on the plate.
+- Script (offline, no Blender): `python scripts/fin_supports.py die.npz|die.stl out.stl --png preview.png`
+  (numpy, trimesh, manifold3d, scipy, matplotlib for the PNG). Stands the die on a vertex 5 mm over a 1 mm raft,
+  builds the fins as light prisms, unions fins+raft first, then with the die, collapses the union's needle
+  slivers, and prints hygiene numbers plus `islands at mid-height` (must equal the fin count) and `teeth / touching`
+  (overlap checked on the real engraved surface). ~35 s on a 2.7M-face d20; convex dice only (corners from the hull).
 
 ## 3. Print and post-process
 
