@@ -5,7 +5,7 @@ description: Methodology to model, support, print and finish polyhedral dice on 
 
 # Resin dice: model, print, finish
 
-Sources: Hoffman Engineering and Rybonator videos (fin supports after Rev Chumley / Imagination Labs),
+Sources: Hoffman Engineering (hoffman.engineering/tutorial/how-to-design-and-polish-custom-3d-printed-dice), Instructables "Best Support Settings for Resin", 3dx.info support removal guide, and Rybonator videos (fin supports after Rev Chumley / Imagination Labs),
 plus shop practice. Pairs with `blender-engraved-dice` (building the die) and `mesh-hygiene` (export).
 
 ## 1. Model rules (Blender)
@@ -32,13 +32,36 @@ plus shop practice. Pairs with `blender-engraved-dice` (building the die) and `m
 - Put the fin **just beside the edge, not on it**, and never over a vertex: cutting it off then
   chips nothing. Angled supports pointing at the edge work better than straight-down ones.
 - A heavier support under the bottom vertex; a light support on number islands that overhang.
+
+### Fins modelled in Blender (pre-supported STL): thin where they touch
+
+Feedback from real prints: fins with a uniform thickness (0.6-0.8 mm all the way up) were hard to cut and left
+a strip of fin on the die. Build every fin in three zones:
+
+| zone | height | thickness | why |
+|---|---|---|---|
+| body (from the raft) | all but the last ~1.2 mm | 0.6-0.8 mm | stiff, holds the edge straight |
+| neck (break line) | ~0.4 mm, about 0.8-1.0 mm below the die | taper to **0.25 mm** | the fin snaps here, not on the die |
+| contact | last 0.3-0.4 mm | **0.15-0.2 mm**, knife edge | small enough to snap/cut flush |
+
+- **Comb, not a wall, at the contact**: cut the top edge of the fin into teeth (about 0.3 mm teeth every
+  0.8-1.0 mm). The continuous wall is what leaves a long ridge; teeth touching in a row still keep the edge
+  straight (Hoffman: 0.2 mm contacts placed touching each other) with about half the contact area.
+- **Overlap into the model only 0.05-0.1 mm**, never more: a deep overlap turns the tip into part of the die.
+  Union fin and die (manifold3d) so the STL is one closed body, and check hygiene.
+- Keep the fin **0.3-0.5 mm beside the edge** on the lower face, not on the edge and not on a vertex.
+- Fins too thin at the contact can fail (prints detach or the corner stretches about 0.5 mm): if that happens,
+  go up to 0.25 mm contact before thickening the body.
+- Removal: soak the die in warm water (40-50 C) for a few minutes before cutting, then cut fins **before the
+  final cure** (green resin is softer), flush cutter flat on the face, starting from the neck. Sand the
+  remaining tooth marks 400 -> 800 wet.
 - Support even the d6 - do not print it flat on the plate.
 
 ## 3. Print and post-process
 
 - Layer 0.05 mm, normal exposure for the resin (+~2 s for cheap resins vs premium ones).
 - Wash 5 min in IPA 91%+ (or resin cleaner), dry fully.
-- Cut fins with flush cutters lying flat on the face; pull the island supports.
+- Cut fins before the final cure, after a warm-water soak, flush cutters lying flat on the face; pull the island supports.
 - Cure: **opaque** 5-10 min; **clear** short cure (2-3 min, or under water) - over-curing yellows it.
 
 ## 4a. Opaque dice (painted, primer)
@@ -83,6 +106,6 @@ plus shop practice. Pairs with `blender-engraved-dice` (building the die) and `m
 
 ## Checklist to give the client / user
 
-engraving >= 1 mm - vertex down - fins 0.2 mm touching, beside the edges - 0.05 mm layers -
+engraving >= 1 mm - vertex down - fins 0.2 mm touching, beside the edges (modelled fins: body 0.7, neck 0.25, toothed contact 0.15-0.2, overlap <= 0.1) - 0.05 mm layers -
 short cure if clear - sand one direction on a flat block - opaque: filler primer, fill, varnish -
 clear: ladder to 12000 + polish (or dip coat).
