@@ -17,7 +17,17 @@ plus shop practice. Pairs with `blender-engraved-dice` (building the die) and `m
   is more forgiving and hides support marks; decide per client and say which in the brief.
 - **Number islands** (0, 4, 6, 8, 9, A, B...): the inner island is a separate overhang when that face
   points down; orient so those faces point up/sideways.
-- **Sizes** of a standard set: d4 ~20, d6 16, d8 ~20, d10 ~16x20, d12 ~18-19, d20 ~20-21 mm.
+- **Sizes** of a standard set (checked Dec 2026 against retail sets, Dice Dragons survey; measure the finished,
+  bevelled die - bevel and engraving shave ~1-1.5 mm off the nominal solid):
+  | die | measure | target | retail range |
+  |---|---|---|---|
+  | d4 | tip to tip | ~21 | 16-27 |
+  | d6 | face to face | 16 | 16-18 |
+  | d8 | tip to tip | ~25 (15.5 face to face) | 24-30 |
+  | d10 / d% | pole to pole x width | ~22 x 19 | 21-27 |
+  | d12 | face to face | 18.5 | 18-21 |
+  | d20 | face to face (tip to tip) | 20 (24) | 23-29 tip to tip |
+  An earlier "d10 ~16x20" came out at 19.5 mm tip to tip: below every retail d10, too small next to the d20.
 - Export: hygiene report (0 non-manifold, 0 fragments), one STL per die, plus a pre-supported STL if
   the client prints it himself. Generator for plain fonts: dicemaker.net.
 
