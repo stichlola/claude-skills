@@ -680,6 +680,22 @@ def lembi_previsti(g, side, d, loops, r=6.0, amin=0.5):
     return f[keep].astype(np.int64), out
 
 
+def liscia(g, side, loops, d, R=4.0, alpha=1.5, k_pref=150.0, k_mono=1e5):
+    """lisciatura finale (Davide, Joseph Hollo 12/2026): la capacita' di prepara (0.03 nei solchi) fa rincorrere alla cucitura
+    ogni piega del modello a dente di sega. Qui un min-cut in una fascia di R mm attorno ai cicli con un costo di lunghezza
+    piu' alto (alpha): segue ancora i solchi veri ma toglie zig-zag e curve inutili. Tiene i vincoli di sfilo e di spessore."""
+    V, fa, fe = g['V'], g['fa'], g['fe']; a = g['area']
+    ks = cKDTree(campiona(V, loops, 0.5)); free = _entro(g, ks, R, R + 0.1); sub = np.where(free)[0]
+    el = np.linalg.norm(V[fe[:, 0]] - V[fe[:, 1]], axis=1); cm = 0.5 * (g['cn'][fe[:, 0]] + g['cn'][fe[:, 1]])
+    cap = np.maximum(1000 * el * (alpha + ((1 - cm) / 2) ** 2), 1.0)
+    pu, pv, src = raggi(g, d, sub); qu, qv, qs = raggi_spess(g, d, sub, SPESS)
+    PU = np.r_[fa[:, 0], fa[:, 1], pu, qu]; PV = np.r_[fa[:, 1], fa[:, 0], pv, qv]
+    PC = np.r_[cap, cap, k_mono * np.maximum(a[src], 0.01), 0.2e5 * np.maximum(a[qs], 0.01)]
+    us = np.where(side, k_pref * a, 0.0); ut = np.where(side, 0.0, k_pref * a)
+    lab, _ = mincut(g, free, side & ~free, PU, PV, PC, us, ut)
+    s2 = side.copy(); s2[free] = lab; s2, _ = pulisci(g, s2); return s2
+
+
 def trova_cucitura(caso, out_dir=None):
     t0 = time.time(); rep = {'caso': caso.get('nome', '?')}
     V, F, rep['saldatura'] = salda(caso['V'], caso['F']); caso['Vs'] = V
@@ -723,6 +739,18 @@ def trova_cucitura(caso, out_dir=None):
             if best[0] < vd:
                 side, d_usata = best[3], best[2]; rep['monotonia_d_proposta'] = best[4]
                 loops = cicli(g, side); main, extra = principale(g, loops, path0)
+    la = float(os.environ.get('CUCITURA_LISCIA', '1.5'))
+    if la > 0:
+        # lisciatura: accettata solo se non peggiora sfilo e spessore e non aggiunge anelli
+        ks0 = cKDTree(campiona(V, [main] + extra, 0.5)); zs = np.where(_entro(g, ks0, 12, 12))[0]
+        L0 = lunghezza(V, main); vs_a = _viol_spess(g, side, d_usata, SPESS, sub=zs)[0]; va = _viol_g(g, side, d_usata, 'cr')[0]
+        s2 = liscia(g, side, [main] + extra, d_usata, R=float(os.environ.get('CUCITURA_LISCIA_R', '4.0')), alpha=la)
+        lo2 = cicli(g, s2); m2, e2 = principale(g, lo2, path0)
+        vs_b = _viol_spess(g, s2, d_usata, SPESS, sub=zs)[0]; vb = _viol_g(g, s2, d_usata, 'cr')[0]
+        ok = vb <= va + 0.05 and vs_b <= vs_a + 0.05 and len(e2) <= len(extra)
+        rep['liscia'] = {'alpha': la, 'lunghezza_prima': round(L0, 1), 'lunghezza_dopo': round(lunghezza(V, m2), 1), 'spigoli_prima': int(len(main)),
+                         'spigoli_dopo': int(len(m2)), 'sfil': [round(va, 3), round(vb, 3)], 'spessore': [round(vs_a, 2), round(vs_b, 2)], 'accettata': bool(ok)}
+        if ok: side, main, extra = s2, m2, e2
     rep['d_usata'] = np.round(d_usata, 4).tolist(); rep['d_cambiata'] = bool(not np.allclose(d_usata, d))
     side = orienta(g, side, d_usata)
     rep['sfilabilita'] = round(_viol_g(g, side, d_usata, 'cr')[0], 3)

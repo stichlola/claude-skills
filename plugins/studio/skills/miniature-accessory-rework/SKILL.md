@@ -244,7 +244,13 @@ Passi con l'utente
 2. Esporta il caso: `prep_casi.py` -> caso.npz (V, F in mm, S, L tratti, d sfilo, auto=1 se senza linea).
 3. Anteprima: `python taglio_v2.py caso.npz out` -> out/anteprima.png (rosso cucitura, verde linea utente,
    arancio tratti spostati, magenta lembi previsti) + un dettaglio (raggio 12 mm) per ogni voce DA APPROVARE.
-   Mostrarla all'utente in Blender/immagine e **aspettare l'ok**.
+   Mostrarla all'utente in Blender/immagine e **aspettare l'ok**. In Blender: collezione `Anteprima_taglio` con copia
+   della mesh colorata per lato (materiale per `side` di cucitura.npz) + curva della cucitura (`punti`), originale nascosto.
+   **Linea liscia (Joseph Hollo, 5 dic 2026)**: la linea a mano dell'utente e' sporca e la capacita' dei solchi faceva
+   seguire alla cucitura ogni piega a dente di sega. Ora `cucitura_v2.liscia` (sempre attiva, `CUCITURA_LISCIA=1.5`,
+   fascia `CUCITURA_LISCIA_R=4` mm) rifà il min-cut con un costo di lunghezza piu' alto: segue la geometria, linea
+   omogenea, senza curve inutili; accettata solo se sfilo e spessore non peggiorano (rep.json -> `liscia`). Su Joseph:
+   svolte > 60 gradi da 48 a 7, 218 -> 202 mm. Se l'utente la vuole ancora piu' tesa alzare CUCITURA_LISCIA (es. 3).
 4. Taglio: `python taglio_v2.py caso.npz out --taglia [--approvo] [--perni] [--gioco 0.06] [--sformo 3]`.
    Riusa out/cucitura.npz e verifica l'hash dell'ingresso (codice 8 se cambiato). Con voci DA APPROVARE serve `--approvo`
    (codice 6 altrimenti), che si passa solo dopo l'ok esplicito dell'utente sulle immagini di dettaglio.
