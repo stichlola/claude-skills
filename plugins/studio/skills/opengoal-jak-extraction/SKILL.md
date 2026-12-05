@@ -1156,3 +1156,20 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - Test runs on a worktree need: `out\jak3\{fr3,fr3-vanilla,iso}` and `out\enhanced` junctions, `iso_data\jak3\*`
   and `decompiler_out` junctions (the custom level reads iso_data/jak3), `goal_src\user` copied; gk
   `--proj-path <worktree>`. A boot that dies with "bad allocation in loader_thread" is out of commit memory.
+
+## Recording gameplay footage without taking the user's screen
+
+- **Capture**: ffmpeg's `gfxcapture` source (Windows Graphics Capture, ffmpeg 8+) records the gk window
+  even behind other windows: `-f lavfi -i gfxcapture=hwnd=<n>:capture_cursor=0:max_framerate=60 -vf hwdownload,format=bgra,fps=60`.
+  The window must not be minimized ("Capture window is iconic"): `ShowWindow(h, 4)` + `SetWindowPos(h, HWND_BOTTOM, ..., SWP_NOMOVE|NOSIZE|NOACTIVATE)`.
+  `gdigrab` gives black rectangles where the window is covered; `ddagrab` and `SendInput` need the game in front
+  (the user takes the focus back within a second, and stray keys land in their browser).
+- **Driving Jak without focus**: wrap the kernel's `cpad-get-data` from the REPL (works with a bare goalc, no `(mi)`,
+  using untyped pointers): `(define *bot-orig* (-> 'cpad-get-data value))`, a `defun` that calls it and then writes
+  the pad bytes (pointer = object; `valid` +0, `button0` u16 +2, `rightx/righty/leftx/lefty` +4..+7, buttons as
+  `pad-buttons` bits, x = 16384), then `(set! (-> 'cpad-get-data value) (the object bot-cpad))`. Same layout Jak 1 and 2.
+  `dev_goalc.py` is hard-wired to jak3: copy it with `GAME = "jak1"`/`"jak2"`.
+- **Test cfg looks**: `dev_launch -TestCfg` sets `JAK_ENHANCED_PRESET=3` (Performance), which leaves Jak 1 with a
+  black sky; pass `-Env @{ JAK_ENHANCED_PRESET = '2' }` for footage. Also `JAK_ENHANCED_MINIMAP=0`, `JAK_ENHANCED_WEATHER=<id>`.
+  Dev builds draw a version stamp (Jak 1 top-left, Jak 2 bottom-left) and `*debug-segment*` text: frame shots so the
+  crop leaves those corners out. Jak 2's Daxter-head HUD stays on screen; `hide-hud` from the REPL doesn't keep it off.
