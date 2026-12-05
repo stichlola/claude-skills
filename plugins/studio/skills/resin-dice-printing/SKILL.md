@@ -41,7 +41,9 @@ plus shop practice. Pairs with `blender-engraved-dice` (building the die) and `m
   wall that forces straight edges - this is what removes droopy/rounded corners on budget printers.
 - Put the fin **just beside the edge, not on it**, and never over a vertex: cutting it off then
   chips nothing. Angled supports pointing at the edge work better than straight-down ones.
-- A heavier support under the bottom vertex; a light support on number islands that overhang.
+- **A hub under the bottom vertex is mandatory** (shaft 3 mm, cone, 0.8 mm tip, 0.15 mm into the die), plus a light
+  support on number islands that overhang. Without it the first 18-46 layers (0.9-2.3 mm) of the die are printed as
+  an island in the air: in real prints (Dec 2026, Saturn 4 Ultra) many dice detached and fell.
 
 ### Fins modelled in Blender (pre-supported STL): thin where they touch
 
@@ -61,25 +63,47 @@ a strip of fin on the die. Build every fin in three zones:
   Union fin and die (manifold3d) so the STL is one closed body, and check hygiene.
 - Keep the fin **0.3-0.5 mm beside the edge** on the lower face, not on the edge and not on a vertex: stop every
   fin **2-3 mm short of the vertices**, so fins never join into L shapes or closed cells (suction, trapped resin).
-- Fins too thin at the contact can fail (prints detach or the corner stretches about 0.5 mm): if that happens,
-  go up to 0.25 mm contact before thickening the body.
+- Fins too thin at the contact fail: dice printed with the table above (0.18 x 0.3 mm teeth, 0.08 mm overlap, no hub)
+  detached and fell. **Preset `forte` (script default)**, still small witness marks:
+
+  | | normale (old) | **forte** |
+  |---|---|---|
+  | body / neck / upper slab | 0.7 / 0.25 / 0.4 | **1.0 / 0.40 / 0.55** |
+  | tooth (thick x wide, pitch) | 0.18 x 0.3, 0.9 | **0.30 x 0.6, 1.0** |
+  | overlap into the die | 0.08 | **0.15** (3 layers) |
+  | fin gap from bottom vertex / far end | 2.5 / 2.5 | **1.2 / 2.0** |
+  | hub shaft / tip / overlap | 2.0 / 0.6 / 0.10 | **3.0 / 0.8 / 0.15** |
+  | raft | 1.0, square edge, margin 1.5 | **1.5: 0.6 plate + 45 deg flared lip, margin 2.0** |
+  | ribs | no | **triangular ribs 0.8 mm across each fin** (radial: both sides; ring: outward only) |
+
+  Result on 8 test dice: contact area x2.7-4.1 (d20 4.4 -> 15.7 mm2, d6 1.6 -> 6.2), supports volume x1.9-2.7,
+  supports one body, no closed cells (checked at every height), first contact at the vertex. Ribs are tested for
+  closed cells at their wide base too (near the hub, neighbouring ribs can seal suction cups on the raft): a rib that
+  closes a cell is shrunk, then made one-sided, then dropped. Lychee "Medium/Heavy" tips are 0.4/0.6 mm, Phrozen
+  light supports 0.6-0.8 mm: 0.3 x 0.6 teeth are still on the light side. If 3-4 fin dice (d4, d6, d8) still fall:
+  teeth 0.35 x 0.7 before adding a second row of fins.
 - Removal: soak the die in warm water (40-50 C) for a few minutes before cutting, then cut fins **before the
   final cure** (green resin is softer), flush cutter flat on the face, starting from the neck. Sand the
   remaining tooth marks 400 -> 800 wet.
 - Support even the d6 - do not print it flat on the plate.
 - **Decimate each die to ~120k triangles before the supports** (Blender Decimate Collapse + triangulate, then the
   mesh-hygiene checks). Undecimated SDF dice gave 45 MB per die and 580 MB plates; decimated: 6 MB per die.
-- Script (offline, no Blender): `python scripts/fin_supports.py die.npz|die.stl out.stl --png preview.png`
+- Script (offline, no Blender): `python scripts/fin_supports.py die.npz|die.stl out.stl --png preview.png [--forza forte|normale]`
   For d10/d% (kite faces, uneven corner radii) add `--corner 0.85`: corners are found at 85 % of the max radius and the
   fin edges are the real hull edges (coplanar kite diagonals dropped), giving 5 fins from the bottom pole.
-  (numpy, trimesh, manifold3d, scipy, matplotlib for the PNG). Stands the die on a vertex 5 mm over a 1 mm raft,
-  builds the fins as light prisms, unions fins+raft first, then with the die, collapses the union's needle
-  slivers, and prints hygiene numbers plus `islands at mid-height` (must equal the fin count) and `teeth / touching`
-  (overlap checked on the real engraved surface). ~35 s on a 2.7M-face d20; convex dice only (corners from the hull).
+  (numpy, trimesh, manifold3d, scipy, matplotlib for the PNG). Stands the die on a vertex 5 mm over the raft,
+  builds hub + fins (+ ribs in `forte`), unions supports first, then with the die, collapses needle slivers and
+  removes/flips flat "cap" triangles. Prints: `contact_area` and `sup_vol`, `first contact above vertex` (must be 0),
+  `air-start islands near vertex` (must be 0), `tip touches`, `teeth / touching` (touching >= teeth+1), `closed cells`
+  (max over every height from the raft to the vertex, 0), `sup bodies` (1), `ribs/hub in die` (0), raft bbox, and hygiene (watertight, bodies, non-manifold, dup verts,
+  degenerate in -> out). Ring fins only on edges whose both corners are below the equator by 8 % of the radius (an
+  equator edge on the d8 used to get a 16 mm ring fin). Convex dice only (corners from the hull); ~1 min per die.
 
 ## 3. Print and post-process
 
 - Layer 0.05 mm, normal exposure for the resin (+~2 s for cheap resins vs premium ones).
+- Saturn 4 Ultra: the tilt release is fixed, not adjustable (Elegoo FAQ), so do not use the fast mode. Shop practice
+  (not from the sources): normal exposure +10-20 % and resin at 25 C or more when supported dice detach.
 - Wash 5 min in IPA 91%+ (or resin cleaner), dry fully.
 - Cut fins before the final cure, after a warm-water soak, flush cutters lying flat on the face; pull the island supports.
 - Cure: **opaque** 5-10 min; **clear** short cure (2-3 min, or under water) - over-curing yellows it.
@@ -126,6 +150,6 @@ a strip of fin on the die. Build every fin in three zones:
 
 ## Checklist to give the client / user
 
-engraving >= 1 mm - vertex down - fins 0.2 mm touching, beside the edges (modelled fins: body 0.7, neck 0.25, toothed contact 0.15-0.2, overlap <= 0.1) - 0.05 mm layers -
+engraving >= 1 mm - vertex down - fins beside the edges + hub under the bottom vertex (script `--forza forte`: body 1.0, neck 0.4, teeth 0.3 x 0.6, overlap 0.15, ribs, 1.5 mm chamfered raft; check first contact 0, air islands 0, closed cells 0) - 0.05 mm layers, no fast mode -
 short cure if clear - sand one direction on a flat block - opaque: filler primer, fill, varnish -
 clear: ladder to 12000 + polish (or dip coat).
