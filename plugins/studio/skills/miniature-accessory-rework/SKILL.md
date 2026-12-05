@@ -251,6 +251,10 @@ Passi con l'utente
    fascia `CUCITURA_LISCIA_R=4` mm) rifà il min-cut con un costo di lunghezza piu' alto: segue la geometria, linea
    omogenea, senza curve inutili; accettata solo se sfilo e spessore non peggiorano (rep.json -> `liscia`). Su Joseph:
    svolte > 60 gradi da 48 a 7, 218 -> 202 mm. Se l'utente la vuole ancora piu' tesa alzare CUCITURA_LISCIA (es. 3).
+   **Se il taglio non passa per lembi < 0.8 mm (lama radente)**: su Joseph con 1.5 restavano 2 lembi sotto (0.12 mm);
+   risolto con `CUCITURA_LISCIA=3` + `campo_kw={'spessore': 1.5}` (esegui da Python, riusa=True). Oltre 5 la concavita'
+   scende e la cucitura viene rifiutata. Perni robusti per resina, statua ~21 cm: `perni_v2.aggiungi` con perno_d=4,
+   perno_prof=5, gioco=0.15 per lato (foro 4.3) via functools.partial su TG.PE.aggiungi: 3 perni, parete min 4.7 mm.
 4. Taglio: `python taglio_v2.py caso.npz out --taglia [--approvo] [--perni] [--gioco 0.06] [--sformo 3]`.
    Riusa out/cucitura.npz e verifica l'hash dell'ingresso (codice 8 se cambiato). Con voci DA APPROVARE serve `--approvo`
    (codice 6 altrimenti), che si passa solo dopo l'ok esplicito dell'utente sulle immagini di dettaglio.
