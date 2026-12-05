@@ -58,6 +58,8 @@ a strip of fin on the die. Build every fin in three zones:
   remaining tooth marks 400 -> 800 wet.
 - Support even the d6 - do not print it flat on the plate.
 - Script (offline, no Blender): `python scripts/fin_supports.py die.npz|die.stl out.stl --png preview.png`
+  For d10/d% (kite faces, uneven corner radii) add `--corner 0.85`: corners are found at 85 % of the max radius and the
+  fin edges are the real hull edges (coplanar kite diagonals dropped), giving 5 fins from the bottom pole.
   (numpy, trimesh, manifold3d, scipy, matplotlib for the PNG). Stands the die on a vertex 5 mm over a 1 mm raft,
   builds the fins as light prisms, unions fins+raft first, then with the die, collapses the union's needle
   slivers, and prints hygiene numbers plus `islands at mid-height` (must equal the fin count) and `teeth / touching`

@@ -32,10 +32,10 @@ def rot_to(a, b):
     return np.eye(3) + K + K @ K / (1 + c)
 
 
-def corners(P, c):
+def corners(P, c, thr=0.93):
     r = np.linalg.norm(P - c, axis=1); R = r.max(); out = []
     for i in np.argsort(-r):
-        if r[i] < 0.93 * R: break
+        if r[i] < thr * R: break
         if all(np.linalg.norm(P[i] - P[j]) > 0.4 * R for j in out): out.append(i)
     return P[out]
 
@@ -79,10 +79,11 @@ def collapse_short(P, T, tol=1e-3):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('input'); ap.add_argument('output'); ap.add_argument('--png')
+    ap.add_argument('--corner', type=float, default=0.93, help='corner radius threshold (d10/d%%: 0.85)')
     a = ap.parse_args()
     V, F = load(a.input)
     hull = ConvexHull(V); HP = V[hull.vertices]; c = HP.mean(0)
-    C = corners(HP, c)
+    C = corners(HP, c, a.corner)
     bot = C[np.argmin(C[:, 2])]
     Rm = rot_to(bot - c, np.array([0, 0, -1.]))
     V = (V - c) @ Rm.T; C = (C - c) @ Rm.T; HP = (HP - c) @ Rm.T
@@ -93,6 +94,12 @@ def main():
         return np.max(-(low[:, None, 0] * xy[:, 0] + low[:, None, 1] * xy[:, 1] + low[:, None, 3]) / low[:, None, 2], axis=0)
     D = np.linalg.norm(C[:, None] - C[None], axis=2); np.fill_diagonal(D, np.inf)
     E = [(i, j) for i in range(len(C)) for j in range(i + 1, len(C)) if D[i, j] < 1.15 * D.min()]
+    if a.corner < 0.93:  # non-uniform edges (d10 kites): real edges = hull edges between non-coplanar facets
+        ch = ConvexHull(C); adj = {}
+        for k, sx in enumerate(ch.simplices):
+            for e in ((sx[0], sx[1]), (sx[1], sx[2]), (sx[0], sx[2])):
+                adj.setdefault(tuple(sorted(e)), []).append(ch.equations[k, :3])
+        E = [e for e, nn in adj.items() if len(nn) == 2 and nn[0] @ nn[1] < np.cos(np.radians(5))]
     ib = int(np.argmin(C[:, 2])); zc = C[:, 2].mean()
     E = [e for e in E if ib in e or (C[e[0], 2] < zc - 0.1 and C[e[1], 2] < zc - 0.1)]
     fins, foot, meas = [], [], None
