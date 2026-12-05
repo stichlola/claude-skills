@@ -60,6 +60,13 @@ then boolean with manifold3d. Marching-cubes cutters for engraved dice gave 0.6-
 
 - **Print (STL/3MF):** everything above, and the result must be watertight (0 non-manifold, positive volume).
   Also check wall thickness where you cut or sculpted (a sculpted base went down to 0.2 mm).
+- **Decimate the finished mesh before exporting for print** (user rule, Dec 2026). SDF/voxel/remesh output is huge:
+  a 20 mm engraved die came out at 0.7-1.2 M triangles, and a plate of 12 supported dice weighed 580 MB, too heavy for
+  the slicer. Decimate (Collapse, triangulate) to ~120k triangles per small part (dice, minis up to ~30 mm), then
+  re-run the checks above and report the numbers before/after. At 120k the engraving stayed sharp and every die was
+  still 0 non-manifold, one body; a supported die went from ~45 MB to 6 MB.
+  Order: build -> clean -> decimate -> add supports -> plate. This is the final export step. It is not the boolean
+  rule below: there you simplify the *cutters*, never the boolean result that you are still going to edit.
 - **Games (FBX/GLB/OBJ):** duplicates, degenerate triangles, flipped normals and specks matter; open meshes are
   fine, so do NOT fill holes on purpose-open geometry (planes, cards, foliage). Keep UV seams: merge doubles only
   with UV-aware tools, or the seams collapse.

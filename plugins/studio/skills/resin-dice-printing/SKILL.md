@@ -67,6 +67,8 @@ a strip of fin on the die. Build every fin in three zones:
   final cure** (green resin is softer), flush cutter flat on the face, starting from the neck. Sand the
   remaining tooth marks 400 -> 800 wet.
 - Support even the d6 - do not print it flat on the plate.
+- **Decimate each die to ~120k triangles before the supports** (Blender Decimate Collapse + triangulate, then the
+  mesh-hygiene checks). Undecimated SDF dice gave 45 MB per die and 580 MB plates; decimated: 6 MB per die.
 - Script (offline, no Blender): `python scripts/fin_supports.py die.npz|die.stl out.stl --png preview.png`
   For d10/d% (kite faces, uneven corner radii) add `--corner 0.85`: corners are found at 85 % of the max radius and the
   fin edges are the real hull edges (coplanar kite diagonals dropped), giving 5 fins from the bottom pole.
