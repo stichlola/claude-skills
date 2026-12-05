@@ -1173,3 +1173,12 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   black sky; pass `-Env @{ JAK_ENHANCED_PRESET = '2' }` for footage. Also `JAK_ENHANCED_MINIMAP=0`, `JAK_ENHANCED_WEATHER=<id>`.
   Dev builds draw a version stamp (Jak 1 top-left, Jak 2 bottom-left) and `*debug-segment*` text: frame shots so the
   crop leaves those corners out. Jak 2's Daxter-head HUD stays on screen; `hide-hud` from the REPL doesn't keep it off.
+- **Resolution**: gk falls back to a tiny window (512x384) when `-Width/-Height` exceed the monitor, and Windows clamps
+  a resized window to the screen height (here 2560x1600 physical: client max ~1563 tall). For a vertical video, resize
+  the window after boot to a portrait client (~884x1563, `SetWindowPos` from a DPI-aware process): the game renders
+  natively in that aspect. `JAK_ENHANCED_TEST_RES=WxH` draws at a higher resolution and the window downsamples it
+  (sharper capture). 4K capture needs a 4K monitor.
+- Keep the window restored during the take (something re-minimizes it; gfxcapture then delivers no frames and
+  ffmpeg hangs forever). `*display-sha*` set to `#f` from the REPL removes the version stamp; Jak 1's "hint detected"
+  debug text needs a crop. Vehicles (Jak 3 buggies) ignore the cpad-get-data bot; Jak 1 `village1-warp` and
+  `misty-bike` start in cutscenes/off the zoomer.
