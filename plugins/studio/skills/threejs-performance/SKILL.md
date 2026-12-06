@@ -87,6 +87,10 @@ once, with "don't show again".
   material per kit; register `MeshoptDecoder` on the GLTFLoader.
 - Ask the generator for the right face count up front (see the tripo-3d-assets skill); never decimate
   generated meshes.
+- **gltfpack drops custom vertex attributes** (`Warning: ignoring custom attribute _bid`), so per-vertex
+  IDs (building/feature id for picking) vanish. Use gltf-transform instead: `normals()`, `dedup()`,
+  `quantize({pattern: /^(POSITION|NORMAL|COLOR_0)$/})` (keep the ID float), `meshopt()`; the `_bid`
+  attribute survives and three's GLTFLoader exposes it as `geometry.attributes._bid` (Pordenone 3D, 2026-12).
 - Shadow casters: cheap proxies (boxes/low LOD) on the shadow layer; the detailed mesh doesn't cast.
 
 ## Checklist before declaring it faster
