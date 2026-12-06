@@ -803,6 +803,16 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
   live and large; try compiling out each *big* branch once with a `#define` before trusting the
   feature-zeroing table. On VRS, also reproject last frame's per-tile flags with the camera's move
   instead of dilating 3x3: shaded share 59 -> 53 %.
+- **VRS (NV shading-rate image) makes per-pixel noise band**: a coarse fragment's gl_FragCoord is the centre
+  of the 2 or 4 pixels it shades (a whole number), so interleaved gradient noise read there steps 0.11 instead
+  of 0.55 between neighbours: dither and every jittered tap turned into slow wavy bands on smooth dark rock at
+  night, which kept VRS off for weeks. Key the noise to the coarse cell ( where , else
+  ) and the bands go; then VRS on by default took Jak 3 Haven 22h at 2560x1600 from composite 13 to
+  5 ms (40 -> 60 fps). Edge/texture thresholds 0.15 / 0.03 instead of 0.1 / 0.02 saved another 1.8 ms in the
+  Jak 2 forest with no visible change at 1:1. Judge VRS looks at 1:1 ( = window size),
+  not at 2560 shrunk into a small window, which hides 2x2 blocks.
+- An early  in the water program where no 2x2 quad has sea (dFdxFine of a has-sea flag) gained
+  nothing at the harbour (3.3 vs 3.4 ms, noise): the water fills the frame there; measure before keeping it.
 - Before GPU culling / Hi-Z for a PS2-era scene, measure: all the geometry buckets together were ~4 ms
   against 8 ms of post; the work belongs in the post pass.
 - Rock detail over a game's cliffs, as AAA terrain does: each tiling size only within its own distance
