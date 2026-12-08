@@ -10,6 +10,15 @@ Follow them unless the user asks otherwise; they save credits and re-dos.
 
 ## Hard rules
 
+- **Two wallets: pick the one the user pays with.** The API key, `tripo-cli` and `openapi.tripo3d.ai`
+  spend the developer-platform wallet (USD, 1 credit = $0.01). A Tripo Studio subscription's credits are
+  spent only through the **Tripo Studio MCP** (`https://msapi.tripo3d.ai/mcp`, OAuth with DCR, no key):
+  `claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp`, then the user
+  authorizes in an interactive terminal (`claude mcp login tripo`) or with `/mcp` (an agent's
+  non-interactive shell can't finish the login). Skill: plugin `tripo-studio-mcp@tripo-studio` from
+  `Tripo-Developer/Tripo-Studio-MCP`. Tools `mcp__tripo__tripo_*`; a Studio task never appears in
+  `tripo usage`, and there is no Studio balance tool (the user reads it on the site). `tripo-cli`
+  auto-skips its own confirmations when headless, so the ask-before-spending rule is on you.
 - **The key** lives only in the `TRIPO_API_KEY` environment variable. Never print it, log it, put it in a
   file or ask the user to paste it in chat. Send it only to `https://openapi.tripo3d.ai`.
 - **No trademarked names in prompts** (e.g. D&D/WotC monster names, brand characters): describe the
