@@ -1,0 +1,68 @@
+---
+name: game-promo-video
+description: How to make motion-design promo videos and covers for a game or mod from your own gameplay - capturing clean high-res footage, a frame-by-frame Python compositor (cv2 + PIL) with Ken Burns shots, beat-synced cuts, animated cards and titles, vertical 9:16 reels with per-shot reframing, social-media limits (59 s, 50 MB), and a still cover image. Use when the user asks for a trailer, reel, anniversary/tribute video, release video, story or cover image.
+---
+
+# Game promo videos and covers (motion design, made in code)
+
+Lessons from the Jak Enhanced Trilogy reels (v0.14 trailer, 25th-anniversary reel, v0.17 cover).
+Tools: Python 3 with opencv-python, numpy, Pillow; ffmpeg/ffprobe (winget Gyan.FFmpeg). No editor app.
+
+## Ask first, once
+
+- Format: **vertical 9:16 only** unless asked (the user dropped the horizontal cut). Length and target
+  (YouTube Shorts / Instagram) decide the limits below.
+- Voice or music only? Paid voice/music (ElevenLabs etc.) needs an explicit OK per generation. This user
+  preferred **music only, little text** ("give more room to the music"), with a few short captions.
+- A still cover is a different deliverable from a story/video: "copertina" = one image, no animation.
+
+## Footage
+
+- Use the **user's own gameplay** whenever there is some: it beats bot-recorded clips. Ask them to play
+  the scenes; NVIDIA/OBS clips at native resolution (2560x1600 here) leave room to reframe to 9:16.
+  NVIDIA instant-replay clips have no game audio: plan the music bed.
+- Bot capture pitfalls: a game window larger than the screen silently dropped to 512x384 (OpenGOAL);
+  use a window that fits (e.g. a portrait 884x1564) or real fullscreen. Never send keys to a focused
+  window the user is using (it typed into their browser): drive the game through its own API/REPL.
+- Cut highlights first: low-res contact sheets (`ffmpeg -vf fps=1/2,scale=320:-1,tile=6x4`), pick
+  3-7 s moments with the character near the centre, save numbered clips + a note on 9:16 fit.
+
+## The compositor (build.py pattern)
+
+- One shot table: `(start, end, file, in-point, zoom0, zoom1, pan_dx, anchor_y, label, audio)`; a Python
+  loop renders every output frame with cv2/PIL (Ken Burns = eased zoom/pan per shot), crossfades and
+  whip pans between shots, then pipes raw frames to ffmpeg; a second ffmpeg pass muxes music/voice.
+- Cuts on the beat: detect beats/onsets in the music once, snap shot boundaries to them, keep shots
+  2-3 beats; a shot with a caption gets 3.
+- Text: gold title (Arial Black / Bahnschrift), chapter cards with the year, short captions, yellow-word
+  subtitles only if there is a voice. Keep the game's own palette as accent (here: dark purple + amber).
+- Opening idea that worked: **the three games side by side** — three stacked panels, each a moving clip
+  with its year, sliding in from alternating sides on the beat, gold separators, then the title lands
+  over them and the panels push out.
+- Keep each version: rename the previous output `… vN.mp4` before rebuilding.
+
+## Vertical 9:16 reframing
+
+- Centre slice of a 16:10 source drops corner HUDs/debug counters for free.
+- Subject small or off-centre: per shot, find the character's x/y on ~4 frames, eased crop pan that
+  follows it, zoom 1.25-1.35x max from a 2560-wide source (still sharp). Top-of-frame subjects can't be
+  lowered past the source edge: pick another in-point.
+- Dark clips: lift brightness per shot rather than globally.
+
+## Delivery limits
+
+- Instagram/Shorts reel: **≤ 59 s** and **< 50 MB**. Trim the middle (fewer montage cuts) not the title
+  or the ending; fade the music over the last ~3 s. Encode libx264 two-pass ~5.5 Mbps, AAC 160k,
+  yuv420p, `-movflags +faststart` (68 s → 58.5 s at 41.8 MB).
+- Safe areas on 1080x1920: no key text in the top ~250 px and bottom ~300 px (app UI).
+
+## Still cover image
+
+- Pillow, 1080x1920: 2-3 angled panels of sharp gameplay frames with glowing seams, a dark card with
+  the title, a version badge ("v0.17.1 OUT NOW"), 3 big feature lines, 2 small ones, a footer. Check it
+  downscaled to 360x640 (phone) for legibility; JPG copy < 1 MB.
+
+## Token economy
+
+One agent does the whole edit with terse reports; verify with ~6 downscaled frames, not full renders
+watched by the main thread. Re-use build.py between versions instead of rewriting.

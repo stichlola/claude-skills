@@ -26,6 +26,7 @@ lo usi da solo quando serve.
 
 | Skill | Quando la usa l'agente |
 |---|---|
+| `game-promo-video` | video promo e copertine in motion design dal proprio gameplay: compositore Python (cv2 + PIL) con tagli a tempo di musica, verticale 9:16 che segue il personaggio, apertura con i giochi affiancati, limiti social (59 s, 50 MB), copertina ferma. |
 | `tripo-3d-assets` | fare modelli 3D con Tripo: facce decise in partenza, fogli di pezzi tagliati in Blender, P1 + texture da un'immagine, concept prima dei personaggi, animare creature non umane da video generati (due telecamere in un'immagine, esame prima di pagare), costi, errori giÃ  visti. Con un piccolo client (`scripts/tripo_client.py`). Due portafogli: API (chiave, USD) e abbonamento Studio solo via Tripo Studio MCP (OAuth). |
 | `threejs-performance` | scene three.js lente o brutte: lag dei primi secondi, shader ricompilati, qualitÃ  adattiva, instancing, ombre che spariscono, misure prima/dopo; gltfpack scarta gli attributi personalizzati (ID per vertice): usare gltf-transform. |
 | `threejs-3d-tiles` | mondi grandi in three.js con LOD e caricamento a riquadri automatici (libreria NASA `3d-tiles-renderer`, 3D Tiles): albero dei riquadri, geometricError/errorTarget, assi Z-up/Y-up, plugin (meshopt/KTX2, dissolvenza, debug), materiale condiviso, ID per vertice per il clic (gltf-transform, non gltfpack), budget; città vere (Pordenone 3D) e mondi inventati (QuestWorld). |
