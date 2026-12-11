@@ -145,6 +145,23 @@ camera the game hands over each frame.
 - Runs aren't deterministic (camera, NPCs): for an A/B in one frame, apply the effect to half the
   screen (`tex_coord.x > 0.5`) temporarily.
 
+## Glowing surfaces as lights (lava, eco, crystals, lamp/neon textures)
+
+- Source: the loader keeps tfrag/tie **world-space vertices on the CPU** (`tree.unpacked`) and
+  texture names (`debug_name`) plus RGBA texels. Once per level load, gather the triangles of the
+  draws whose texture is in a per-game name table into 2-7 m cells (area-weighted centroid, lifted
+  off the surface); colour from the texture's brightest quarter, hue boosted (glow textures are
+  painted near white). Feed them into the same steady-track candidate list as the lamps, capped
+  (~10 a frame), flagged in the light colour's alpha so the shader gives them soft wrap, no shadow
+  and no air halo. Cost (Jak 1 lavatube, 6.9k cells, 2560x1600): GPU +0.4 ms, CPU +0.8 ms.
+- Find the names with a dump (every texture a level draws: name, triangles, bright colour, share of
+  near-white texels), never by a bare substring: all of Jak 1 lavatube's textures start "lava-".
+- Jak 1 has no glow sprites: its eco (vents, clusters) is additive Sprite3 particles of a few
+  pictures (hotdot, middot, bigpuff, starflash); keep the saturated non-orange ones (the same
+  pictures make dust and fire). Sprite vertex rgba is /255 (128 = 0.5). Jak 1 runs the post pass
+  **before** the sprite buckets: read last frame's list.
+- A/B at Haven's Hip Hog is useless: its signs blink and an hour set by tuning takes ~30 s to settle.
+
 ## Fires from the glow sprites
 
 - The glow sprites are the cheapest source of "where is a fire": an orange-to-yellow glow, flame
