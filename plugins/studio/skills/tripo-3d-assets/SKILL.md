@@ -175,6 +175,12 @@ be reduced below ~3000 triangles without breaking the UVs. Not worth it for a we
 - **Test with a body**: anything a figure passes through must fit the tallest figure (door ≥ 1.15 ×
   hero height). Check it in a Blender contact sheet with a figure next to it.
 - Stone/metal parts in a **neutral pale stone** so the game can tint them (bronze, gold, basalt).
+- **Fix colours in the texture, not with a new generation.** HD v3.5 stylized rocks (text→3D, 2K) came
+  out with lime/yellow moss blobs even with "no yellow" and a negative prompt, and with deep indigo shading
+  painted on the sides (dark blue in a warm-lit game). A per-pixel HSV pass while packing fixed both for
+  free: hue 45-175° with saturation ≥ 0.3 → one soft emerald (h 148, s ≤ 0.62, v ≤ 0.62); hue 190-290° →
+  saturation × 0.4, value 0.3 + 0.62·v. See questboard `tools/tripo/pack_rocks_toy.mjs`. "Moss painted flat
+  on the stone, not lumps" in the prompt gave flatter patches than "moss patches".
 
 ## How many pieces in one generation: by how close they are seen
 
