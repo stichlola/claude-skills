@@ -36,6 +36,11 @@ thumbnail (`gcodes/.thumbs/<name>-WxH.png`, alpha -> mask, Bayer dither) growing
   re-clone of Klipper needs the symlink again.
 - A `.cfg` dropped in a directory already included by glob (`[include options/lcd/*.cfg]`) needs no
   printer.cfg edit. Rollback = rename the cfg + host restart (`POST /printer/restart`).
+- `RESTART` / `POST /printer/restart` reloads the config but NOT Python code: klippy runs in the same
+  process and `importlib.import_module('extras.x')` stays cached. A first install works (module never
+  imported), but an edited `.py` only goes live after a klipper *service* restart
+  (`sudo systemctl restart klipper` or Moonraker `POST /machine/services/restart?service=klipper`) or a
+  reboot. Verify new code offline (mock printer objects) and ask before the service restart.
 - Time: `time.localtime()` in the host (TZ from /etc/localtime). Jinja has no clock.
 
 ## Performance (CB1 / Cortex-A53, CPython 3.9)
@@ -46,6 +51,11 @@ thumbnail (`gcodes/.thumbs/<name>-WxH.png`, alpha -> mask, Bayer dither) growing
 - Use continuous `eventtime` for animation (not a frame counter) so speed is independent of fps.
 - Extra fps only when idle: own reactor timer calling `display.request_redraw()`; don't call it from
   inside `show()` (redraw_time is reset to +0.1 s -> ~10 Hz).
+- `show()` runs in the reactor thread: any one-off work (thumbnail load) must stay < ~30 ms. Never loop
+  in Python over source pixels (`getdata`/`putdata` on an opaque 300 px PNG = 0.6 s, 600 px = 2.3 s ->
+  "Timer too close" risk). Reduce in C first (`im.thumbnail((96,96))`), key the background with
+  `ImageChops.difference` + `split`/`add` + `point` (LUT), cap the source size (skip > 400x400 -> PNG
+  decode alone is ~30 ms at 600 px), prefer the thumbnail 48..100 px. Result: 11-23 ms.
 
 ## Gotchas
 - `klippy.log` shows `BlockingIOError ... gcode.py _respond_raw` at every restart on this host: pre-existing
