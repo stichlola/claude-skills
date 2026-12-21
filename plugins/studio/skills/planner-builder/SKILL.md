@@ -5,6 +5,10 @@ description: Planner-builder (orchestrator-workers + cost-aware model routing) -
 
 # Planner-builder (Fable master + Opus builders)
 
+**Model versions (Davide, 2026-12-21):** planner/reviewer = Fable, builders = **Opus 5.6** (`claude-opus-5-6`).
+Wherever this file says Opus, use that version: pass the full ID as `model`; if the tool refuses it, use the
+`opus` alias and tell Davide which version actually ran.
+
 Known names: **orchestrator-workers** / **planner-executor** (one model plans and supervises,
 others execute) combined with **cost-aware model routing** (each sub-task goes to the cheapest
 model that does it well). In Claude Code it is a Workflow script whose `agent()` calls set
