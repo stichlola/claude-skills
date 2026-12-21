@@ -2223,3 +2223,37 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
   `debug.composite_probe` n for each variant). It reports waited GPU ms for each group in one run. Watch for
   two traps: a debug switch that only changes the output after the work (`tune_water_dbg 3`) measures
   nothing, and zeroing a count like `spot_count` also removes the land loops that use it.
+
+## Instanced grass and replaced trees: lessons (Jak Enhanced, 2026-12)
+
+- **A grass border that is a straight line seen from above is a rule, not paint.** Hold a camera straight
+  down over it and photograph with the grass on and off: the ground was one smooth slope, the grass ended on a
+  dead straight diagonal = a height contour (the zone's "no grass below the water line" key, 12 m above the
+  real pond). Three guesses (paint edge, another surface covering it, another zone taking it) cost three runs;
+  a probe that logs the field's height, lushness and the floors along a line would have shown lushness 1 on
+  both sides of the border in the first one. Fix a contour cut by thinning and shortening over a height band
+  above the line, with a noise that moves the line.
+- **Draw only the blades that can show.** Each blade already has its own reach (density fades with distance);
+  a tile then needs only the blades whose reach passes the tile's nearest point. Order blades by reach, give
+  each tile the smallest of a few fixed instance counts: -44% blades and half the milliseconds, same pixels
+  (compare with the wind frozen, against the difference of two shots of the same setting).
+- **Timers on a shared GPU lie.** With other games rendering, one span read 2.8 ms for 172k blades and 0.9 ms
+  for 310k in consecutive samples. Keep only samples taken at the frame rate the game has alone, and say so.
+- **A tree is several protos.** Match parts to their trunk by touching boxes, level by level from all trunks
+  at once (a palm's leaves are 12 m to the side and 26 m above the trunk's middle: distance from it matches a
+  third of them). Check the count hidden against the count that exists (613 of 613).
+- **Replacing an object by another of a different shape needs one reach for both.** The far crossfade that is
+  invisible for a rock (model fades to the original at 240 m) shows a doubled, stippled tree: give the tree's
+  model its far pictures' reach and hide its original as far, per object, not per level.
+- A debug switch that hides the models but leaves the originals hidden (`scenery.test_dist 0`) is a good test
+  that a thing on screen is a model, and that nothing of the original is left behind.
+- Windows: `far` and `near` are macros (windef.h). A variable named `far` fails with "expected unqualified-id".
+- **A thing that looks see-through may be drawn opaque.** With the post pass off it was solid: the composite
+  lit it with the albedo and normals of what's behind, as its draw no longer wrote those targets. Cause: a
+  scope object that turns the extra targets on was nested (the tree's wind draws made their own), and the
+  inner one's destructor turned them off for the outer. Such scopes must know they're nested. Test it with
+  the post off before touching blend modes.
+- A stand-in model must not copy the replaced draw's blend settings: game foliage has blending *and* alpha
+  test on. Set its own: opaque, depth written, cut out only if its texture has holes.
+- If two shapes swap over a dither band, both show at once: match the band and the dither on every path that
+  draws the original (static, instanced in the wind), or don't swap back while it's more than a few pixels.
