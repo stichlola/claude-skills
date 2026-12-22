@@ -2334,3 +2334,40 @@ level), the photo mode and `debug.pad` (wait for 60 fps in the log before moving
 loads the same pad times walk elsewhere). Before/after in one run: the old paths behind tuning keys
 (`debug.jak1_fy_old`, `water.jak1_unify`, a `tune_*_dbg` value), alternated A/B/A/B with the auto
 quality held (`debug.auto_level`), since other test games share the GPU.
+
+## A fog that was switched off, brought back in two strengths (lesson, Jak 3 Enhanced, Dec 2026)
+
+The post's own fog had been switched off in all three games ("it gave trouble"). Before writing a
+line, list the old troubles from `git log` and the skill, one fix or test for each: a slab under a
+high camera, the day's color at night, glow flooding around lamps, relights after the veil, fog in
+rooms, the pass shed by the auto quality.
+
+- **One level, two strengths.** `fog` 0..1: up to 0.3 the light fog fades in, past it the heavy one
+  thickens out of it; one function turns the level into the numbers every pass reads. Weather,
+  menu ("with the weather / off / always light / always heavy") and test keys only set the level.
+- **The common strength lives in the composite alone** (an analytic height integral, at most a
+  fifth of the picture): no pass, so the auto quality can't make it pop, and it costs nothing
+  measurable. Only the rare heavy one adds the volumetric pass (+1 ms), and without that pass its
+  haze stays.
+- **Bring it back in the game it was tuned for** and leave the others exactly as with it off
+  (one `fog_game()` gate, read the diff for every place the old switch was tested).
+- **The mist's ambient must be the haze's color in full.** At 0.6 of it the volumetric mist lay
+  over the analytic haze as a darker band along a bright horizon and as a grey film on a harbour's
+  water. Find it by cycling "heavy / heavy without the volume" in one run with region means: with
+  the right ambient the two differ by a few percent.
+- **A test's "none" must zero every layer of the feature** (here the morning's low fog too), or the
+  baseline already holds part of it and the light strength reads as nothing.
+- **Under a roof**: rooms that are their own level inside an outdoor zone need a list (level name
+  prefixes), and going through the door must move the fog in seconds, not at the weather's pace.
+  Test both ways (start inside with the heavy weather forced, then travel out).
+- **How rare is "rare"**: speed the weather's clock (x1000), count the spell lines in the log (10
+  of 113 in the city, 5 of 158 in the desert) instead of trusting the odds table.
+- Checks worth their few seconds: two captures 1 s apart of a paused view (mean abs difference
+  with and without the mist: the jitter must not show), a 2x crop of silhouettes against the mist
+  (half-res upsample halos), every zone at noon, dawn, dusk and night, and the dark night's region
+  means before/after (it must not rise).
+- **A/B scripts that swap shader files keep stale copies.** The script restored its saved "mine"
+  shaders at the end: after a later edit that would have reverted it silently. Refresh the saved
+  copies (and compare hashes after the run) every time.
+- Asking the harness for a new hour and a photo view in the same step left the old hour: change
+  the hour first, let it settle, then set the view.
