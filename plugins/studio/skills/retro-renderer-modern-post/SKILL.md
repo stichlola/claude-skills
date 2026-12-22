@@ -2263,7 +2263,8 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
 - **NVIDIA links a fragment shader with more than 32 samplers without a word; Mesa/AMD refuses it** ("Too many
   fragment shader texture samplers"). Count the samplers of every shader variant in CI (32 fragment, 16 vertex and
   compute), as a build on the developer's PC proves nothing. To get under the limit, make render targets of the
-  same size and format layers of one array texture, with `glTextureView` for the passes that write one layer.
+  same size and format layers of one array texture. Attach **depth** layers with `glFramebufferTextureLayer`: on NVIDIA,
+  blitting depth into a `glTextureView` of a layer left rectangles at 0 (blocks in the water).
 - An optional effect whose shader fails must turn itself off and say so in the menu, never stop the game.
 - **Physics on characters drawn mirrored:** if the mirror plane moves with the body, a push out of a wall becomes
   a push into it. Hold the plane still while the body is simulated and convert blow, gravity and collision to and
