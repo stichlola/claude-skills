@@ -2391,5 +2391,10 @@ rooms, the pass shed by the auto quality.
   the effect while it faded out, which made a 0.06 ms effect look like 0.3-0.4 ms and got an
   "early-out" pyramid built for it; in clean rounds the early-out was no faster, and it was
   removed. Put an unmeasured phase after every "on", and measure before optimizing.
+- **Every start froze ~16 s and linked for ~33 s: the driver's shader cache was full, not a regression.** Dozens of
+  test shaders filled NVIDIA's GLCache (1 GB); then nothing new is kept. Proof: `__GL_SHADER_DISK_CACHE_PATH`/`_SIZE`
+  on a private folder, launch twice, the second is normal. Give test instances their own cache from the start.
+- **VRS without coarse cells**: the coarse fragment shades one of its pixels in turn, the TAA takes the frame only for that
+  pixel and keeps the others' history; a better rate mask alone wasn't enough.
 - **A photo/pause key in the launch tuning froze the start's fade: a whole measured run was black**
   (character shadow passes at 0.01 ms were the hint). Look at one frame before timing anything.
