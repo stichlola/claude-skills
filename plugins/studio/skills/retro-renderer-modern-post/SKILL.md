@@ -162,6 +162,42 @@ camera the game hands over each frame.
   **before** the sprite buckets: read last frame's list.
 - A/B at Haven's Hip Hog is useless: its signs blink and an hour set by tuning takes ~30 s to settle.
 
+## More lights than uniform slots: a block, tiles and depth slices (lesson, Jak Enhanced)
+
+- **Light arrays as plain uniforms eat the constant registers** (NVIDIA: 1024 a program, error
+  `C6020: Constant register limit exceeded`; `vec4 pos[32]` + `vec4 color[32]` are 64 of them, and a
+  big uber-shader has none to spare). Move them to a **std140 uniform block** (`layout(std140,
+  binding = N)`, one `glBufferSubData` a frame): 160 lights cost no register, the loops keep the same
+  names, and a member reads as fast as a uniform. Packing the lights into an integer texture instead
+  costs a fetch per light and pixel: 21 lights went from 12.3 to 13.2 ms at 2560x1600. A block is
+  not copied by a "copy the uniforms to the variant programs" helper: bind it by binding point.
+- **Which lights a pixel walks**: one small RGBA32UI texture holds the per-tile masks (32x18 tiles,
+  32 lights a channel, more rows for more lights) and, in two more rows, the lights per **depth
+  slice** (32 slices, 4 an octave from 1 m). A surface pixel ANDs its tile with its slice: a street's
+  lamps stand behind one another and share their tiles, so the slices are what cuts (150 lights at
+  Haven's port: 18.3 -> 17.3 ms; no tiles at all 26.2). Effects along the whole ray (glow in the
+  air, halos) take the tile mask only.
+- **Tile span = the sphere's outline, not its box's hull.** Per axis the two tangent lines from the
+  eye: slopes `(a*t -+ r*z) / (z*t +- r*a)` with `t = sqrt(a*a + z*z - r*r)`; the hull of the 8
+  projected box corners gives a far light about twice the tiles. Grow the radius only by what that
+  light really takes (highlights, air glow, halo), not by the worst case for all.
+- **Per-view effects stay with a few "main" lights** (air glow, images on water, halos): pick them
+  with hysteresis and ease a per-light share in and out (0.7 s), or they switch as the order
+  changes. Send the subset as a bit mask from the CPU (`tile & fx_bits`) so the shader's loop
+  doesn't read every light to find out it has nothing to do.
+- **Signs drawn as sprites as lights**: the sprite renderer hands over the quads of the named
+  pictures, merged by place into steady lights. A sprite has no normal or depth, so its own light
+  tints its picture: send the posters' quads too and skip the glow lights where the view ray crosses
+  a quad at or before the surface; skip them in the sprite renderer's own lighting as well.
+- **Timing shader compiles needs the driver's cache under control** (NVIDIA): the same text links
+  in ~70 ms, the same code with other text (a renamed local, a new comment elsewhere) ~10 s, cold
+  ~27 s for this shader; a trailing unique comment does not make it cold, and the cache is per
+  executable. "The new shader compiles twice as slow" was warm against cold: compare cold with
+  cold (a tiny offline GL program that compiles each variant once).
+- **A/B against the released shader in one run**: keep sending the old uniforms (no-ops for the new
+  shader, location -1) and hot-swap the old shader file in; with other games on the same GPU only
+  such same-run numbers mean anything (the same shader read 12.3 ms in one run, 17.4 in another).
+
 ## Fires from the glow sprites
 
 - The glow sprites are the cheapest source of "where is a fire": an orange-to-yellow glow, flame
