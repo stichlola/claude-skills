@@ -27,6 +27,14 @@ Tools: Python 3 with opencv-python, numpy, Pillow; ffmpeg/ffprobe (winget Gyan.F
 - Cut highlights first: low-res contact sheets (`ffmpeg -vf fps=1/2,scale=320:-1,tile=6x4`), pick
   3-7 s moments with the character near the centre, save numbered clips + a note on 9:16 fit.
 
+- **Bot footage that works (v0.18 reel):** run the game in a portrait window (864x1536) and record it with
+  ffmpeg `gfxcapture=hwnd=<handle>` (Windows Graphics Capture, sharp 60 fps, even behind other windows),
+  driving the pad and the settings through the game's own live tuning file. If a capture writes 0 frames,
+  restart the game: always wrap it in a timeout. Turn minimap/subtitles off, crop the debug lines away.
+- **Before/after with a locked camera**: one clip, settings switched halfway, then a wipe between the two
+  halves in the edit. The strongest shot of the reel.
+- Every feature shown must be on screen in the clip itself; numbers carry their test conditions in small.
+
 ## The compositor (build.py pattern)
 
 - One shot table: `(start, end, file, in-point, zoom0, zoom1, pan_dx, anchor_y, label, audio)`; a Python
@@ -61,6 +69,12 @@ Tools: Python 3 with opencv-python, numpy, Pillow; ffmpeg/ffprobe (winget Gyan.F
 - Pillow, 1080x1920: 2-3 angled panels of sharp gameplay frames with glowing seams, a dark card with
   the title, a version badge ("v0.17.1 OUT NOW"), 3 big feature lines, 2 small ones, a footer. Check it
   downscaled to 360x640 (phone) for legibility; JPG copy < 1 MB.
+
+## Check the paid voice/music service first
+
+One tiny call before planning on it: a failed subscription payment blocks everything (HTTP 401
+`payment_issue`). Fallback: reuse a track generated earlier and make the video read without a voice, with
+the voice as an optional input of the build script.
 
 ## Token economy
 
