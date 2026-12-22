@@ -2235,7 +2235,7 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
   above the line, with a noise that moves the line.
 - **Draw only the blades that can show.** Each blade already has its own reach (density fades with distance);
   a tile then needs only the blades whose reach passes the tile's nearest point. Order blades by reach, give
-  each tile the smallest of a few fixed instance counts: -44% blades and half the milliseconds, same pixels
+  each tile the smallest of a few fixed instance counts: -44% blades, same pixels; measure the time saved with nothing else on the GPU
   (compare with the wind frozen, against the difference of two shots of the same setting).
 - **Timers on a shared GPU lie.** With other games rendering, one span read 2.8 ms for 172k blades and 0.9 ms
   for 310k in consecutive samples. Keep only samples taken at the frame rate the game has alone, and say so.
@@ -2257,3 +2257,14 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
   test on. Set its own: opaque, depth written, cut out only if its texture has holes.
 - If two shapes swap over a dither band, both show at once: match the band and the dither on every path that
   draws the original (static, instanced in the wind), or don't swap back while it's more than a few pixels.
+
+## Limits a lenient driver hides, and mirrored bodies (Jak Enhanced, 2026-12)
+
+- **NVIDIA links a fragment shader with more than 32 samplers without a word; Mesa/AMD refuses it** ("Too many
+  fragment shader texture samplers"). Count the samplers of every shader variant in CI (32 fragment, 16 vertex and
+  compute), as a build on the developer's PC proves nothing. To get under the limit, make render targets of the
+  same size and format layers of one array texture, with `glTextureView` for the passes that write one layer.
+- An optional effect whose shader fails must turn itself off and say so in the menu, never stop the game.
+- **Physics on characters drawn mirrored:** if the mirror plane moves with the body, a push out of a wall becomes
+  a push into it. Hold the plane still while the body is simulated and convert blow, gravity and collision to and
+  from world space. Test with mirrored *and* plain bodies: here only some throws crossed the wall.
