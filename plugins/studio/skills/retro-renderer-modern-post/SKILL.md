@@ -2305,3 +2305,32 @@ stronger where the pixels a little below are lava-colored (red minus blue, brigh
 - **Physics on characters drawn mirrored:** if the mirror plane moves with the body, a push out of a wall becomes
   a push into it. Hold the plane still while the body is simulated and convert blow, gravity and collision to and
   from world space. Test with mirrored *and* plain bodies: here only some throws crossed the wall.
+
+## The post-shaded sea in another game of the family: three hidden faults (lesson, Jak 1 Enhanced, Dec 2026)
+
+The sea looked "buggy" in Jak 1 only. Three causes, each hidden by another:
+
+- **The projection scale is per game.** The vertex shaders scale y by `SCISSOR_ADJUST * HEIGHT_SCALE`
+  (Jak 1: 512/448, Jak II and 3: 512/416 * 0.5); the post passes used one constant for all. Every
+  position rebuilt from the depth was 1.86x too tall in Jak 1: a false horizon the sea mirrored the
+  coast around, stretched clouds. Check: `fy / fx` of the `proj` the passes use must equal the
+  window's aspect (0.863 vs 1.602 at 1600x1000). Do it once per game, with a debug view if needed.
+- **A "the game's picture shows where it is brighter than ours" rule hides a broken term.** It is
+  meant for foam and splashes. Where the game's own sea is brighter than the post's body (Jak 1's
+  turquoise, 2x), it lets the whole sea through, and what is left of ours are dark smudges in the
+  darkest bands of the game's texture and loose bright bars of reflection. It also hid that the
+  reflection was black. Look at each term alone (body only, reflection only) in every game.
+  Fix: there the game's own sea is the body (per pixel: right in every level and at any hour, no
+  constants to tune), the rule is off, and the sky's share of the mirror is kept low (0.25) so the
+  game's color stays the look; what a traced ray finds still mirrors in full.
+- **The game's picture may have no sky.** Jak 1's framebuffer had a black sky by day (our own sky
+  is drawn over it in post, so nobody saw it; the Classic preset shows it). A reflection that reads
+  the picture at the ray's vanishing point mirrored black. A sky pixel the game left black, where
+  our sky is drawn, takes our sky's color, by the same share the sky itself is drawn with. Keep
+  it to black pixels: elsewhere depth-less backdrops (far walls) are drawn as sky and must stay.
+
+Test notes: Jak 1 has no teleport or `debug.view`; use the continues (`beach-start` is at sea
+level), the photo mode and `debug.pad` (wait for 60 fps in the log before moving: while the level
+loads the same pad times walk elsewhere). Before/after in one run: the old paths behind tuning keys
+(`debug.jak1_fy_old`, `water.jak1_unify`, a `tune_*_dbg` value), alternated A/B/A/B with the auto
+quality held (`debug.auto_level`), since other test games share the GPU.
