@@ -2371,3 +2371,25 @@ rooms, the pass shed by the auto quality.
   copies (and compare hashes after the run) every time.
 - Asking the harness for a new hour and a photo view in the same step left the old hour: change
   the hour first, let it settle, then set the view.
+
+## Damp streets without rain, lamp contact shadows, a gate that gained nothing (lesson, Jak 3 Enhanced, Dec 2026)
+
+- **Damp streets reuse the rain's wet path** with a level under 1 and world-space noise patches; no
+  puddles, no ripples. What makes them read as wet is the **lamp streak**: an anisotropic lobe
+  around the mirrored lamp (wide along the view, narrow across), on the street's own plane with
+  only a quarter of the normal map (with all of it the streak breaks into sparks).
+- **Cull streaks by screen column**: a streak lies under its lamp on screen, so a bit list of
+  lamps per column (64) leaves two or three per pixel. All 40 lamps at every damp pixel: 1.3 ms.
+- **Trace a damp film short** (12 steps of the depth pyramid, screen-only fallback): +0.4-0.5 ms
+  at 2560x1600 instead of +2.4, and no visible loss.
+- **Contact shadows toward lamps** need no depth march: 8 jittered steps through the small
+  top-down map of the characters' lowest points (already there for the ground occlusion). No boxes
+  from the hero's own body, no dashes along bricks, about +0.1 ms.
+- **Dips read from the depth buffer must skip characters**: boots counted as curbs and drew hard
+  dark shards of puddle around the feet.
+- **An eased value leaks into the next A/B phase.** "Off" measured right after "on" still paid for
+  the effect while it faded out, which made a 0.06 ms effect look like 0.3-0.4 ms and got an
+  "early-out" pyramid built for it; in clean rounds the early-out was no faster, and it was
+  removed. Put an unmeasured phase after every "on", and measure before optimizing.
+- **A photo/pause key in the launch tuning froze the start's fade: a whole measured run was black**
+  (character shadow passes at 0.01 ms were the hint). Look at one frame before timing anything.
