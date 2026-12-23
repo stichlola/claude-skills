@@ -2398,3 +2398,16 @@ rooms, the pass shed by the auto quality.
   pixel and keeps the others' history; a better rate mask alone wasn't enough.
 - **A photo/pause key in the launch tuning froze the start's fade: a whole measured run was black**
   (character shadow passes at 0.01 ms were the hint). Look at one frame before timing anything.
+
+## Lessons, December 2026 (Jak Enhanced)
+
+- **A draw path left out of a pass stays out of all the later ones.** Cloth marked "leave alone" to fix a transparency
+  bug also skipped normals, PBR and lamp light, and glowed at night beside the body. After such a fix check the part at
+  night, in the rain and moving, with old and new alternated in one run.
+- **Array sizes shared by C++ and GLSL** (`kWake` 32 against `wake[16]`) read past the end without any error and show
+  as a flicker. Keep them equal, with a comment on both sides.
+- **Every light term needs a ceiling.** One highlight term without it burned a patch metres wide on wet ground.
+- **Flashes: measure pairs in one run** (old/new/old/new). Separate runs vary more than the fix does, so one good pair
+  proves nothing; report the bad pairs too.
+- **Screenshots of a game window:** capture the window itself (gfxcapture by hwnd, `capture_window.ps1`), never the
+  screen area: `gdigrab` caught the user's browser lying over it.
