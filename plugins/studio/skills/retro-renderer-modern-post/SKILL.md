@@ -2411,3 +2411,18 @@ rooms, the pass shed by the auto quality.
   proves nothing; report the bad pairs too.
 - **Screenshots of a game window:** capture the window itself (gfxcapture by hwnd, `capture_window.ps1`), never the
   screen area: `gdigrab` caught the user's browser lying over it.
+
+## Testing Linux / AMD reports from a Windows PC (Jak Enhanced, December 2026)
+
+- **No Linux machine needed:** WSL2 (Ubuntu) + WSLg runs the Linux build. `GALLIUM_DRIVER=llvmpipe
+  LIBGL_ALWAYS_SOFTWARE=1` = Mesa's own GL checks on the processor: right for errors and wrong pictures, useless for
+  speed. The `d3d12` driver on an AMD iGPU hung before the first frame, even with our effects off: not our bug.
+- **Mesa reports what NVIDIA lets pass:** a depth `glBlitFramebuffer` between two formats is GL_INVALID_OPERATION. Read
+  the GL debug log on llvmpipe before guessing at shaders.
+- **A slow renderer is a magnifying glass:** at 4 fps a 24-frame level fade lasts seconds and looks exactly like the
+  handheld user's "broken" photo. Take a series of pictures: if it ends up right, it is a transition, not corruption.
+- **A fade for things that join the scene must not run when the whole scene comes back** (start, pause menu closed).
+- **WSL eats RAM as file cache:** `echo 1 > /proc/sys/vm/drop_caches` after big copies and builds; one game at a time
+  (two restarted the VM). Quotes get lost through `wsl bash -c`: put the commands in a script file.
+- **Forcing the iGPU on a hybrid laptop:** `NvOptimusEnablement` exported by the exe wins; check GL_RENDERER in the log
+  before believing any "AMD" result.
