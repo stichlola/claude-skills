@@ -1,0 +1,39 @@
+---
+name: fdm-orca-tuning
+description: Tune OrcaSlicer profiles for a fast FDM printer (Klipper, high-flow/CHT nozzle) from evidence instead of guesses - finding why fast walls are rough (temperature vs speed) with one banded test plate, max volumetric flow test and safe limit, headless Orca CLI slicing on Windows for A/B comparisons on a real large model, breaking down print time by feature, safe profile editing with backups. Use when prints are rough at speed, when choosing filament/speed/quality presets, when asked "is this setting worth it", or before raising a flow limit.
+---
+
+# FDM / OrcaSlicer tuning
+
+Verified on a Sovol SV08 (mainline Klipper, 0.4 CHT nozzle) with a high-speed PLA+. Numbers are examples, not universal values.
+
+## Rough walls at speed: test temperature first
+- One plate, several pieces with different process settings, each with height bands at the two temperatures (hot/normal/normal/hot). If the grain follows the bands on every piece, it is temperature, not speed or wall count.
+- Result here: 240 C was grainy even with quality settings; 225 C was smooth even with 450 mm/s inner walls. Short layers when hot were the worst.
+- A hotter "fast" filament preset gains nothing on thin parts: time there goes to corners, outer walls and minimum layer time. Prefer ONE filament preset with a measured flow limit.
+
+## Max flow
+- Orca max-flow test: requested flow = start + step x height. Look for the first dull/rough, thin, weak or holed band, or extruder clicks. A sideways step, bend or missing brim is adhesion or motion, not flow.
+- Limit = flow at first defect minus ~15%. Simulate or compute the real flow: acceleration keeps it below the requested one (42 requested was ~38 real).
+- Vendor "up to 50 mm3/s" figures are maxima at unstated conditions. Do not use them as a daily limit.
+- Check the gain before pushing: on a 26 cm mask, 23 -> 30 mm3/s saved only 4-7 min of ~4 h.
+
+## Compare settings on a real, large model
+Tiny parts mislead. Slice the kind of object the user prints and report time, grams and where it changes.
+- Overhang slowdown cost 1-2% on the mask: worth leaving on for curved shapes.
+- Quality vs speed: 6h23/271 g vs 4h36/195 g. The cause was the third wall and supports everywhere instead of critical areas only; outer wall speed was identical. Always break time down by `;TYPE:` before explaining a difference.
+- Ironing by default costs time on curved models (14 min here). Enable per object.
+- Organic supports do not work with variable layer height; use tree hybrid.
+
+## Orca CLI on Windows
+- Launch with PowerShell `Start-Process -Wait` and WorkingDirectory = the Orca install folder; direct calls from other shells failed.
+- Use a COPY of the datadir and copies of the presets: `--datadir --slice 0 --load-settings "machine.json;process.json" --load-filaments f.json --arrange 1 --orient 0 --outputdir out model.stl`.
+- Run 2-4 slices in parallel; a 3.6M triangle mesh takes under a minute.
+- Read `; estimated printing time` and the settings at the end of the gcode to confirm the setting really changed.
+
+## Editing user presets
+- Only with Orca closed, after the user's ok, with a dated backup first. Replace the single value (regex with an exact match count of 1), re-parse the JSON, then `diff` against the backup.
+- Presets live in `%APPDATA%\OrcaSlicer\user\default\{machine,process,filament}`; keep the `.info` files with the `.json`.
+
+## Printing
+Never start a print, heat or move on a question or an old ok: name the file, wait for an explicit go and a clear plate. Compare the checksum after upload.
