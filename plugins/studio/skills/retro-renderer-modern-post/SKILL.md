@@ -2426,3 +2426,23 @@ rooms, the pass shed by the auto quality.
   (two restarted the VM). Quotes get lost through `wsl bash -c`: put the commands in a script file.
 - **Forcing the iGPU on a hybrid laptop:** `NvOptimusEnablement` exported by the exe wins; check GL_RENDERER in the log
   before believing any "AMD" result.
+
+## The cheap preset needs its own tests; games switched in one process (Jak Enhanced, December 2026)
+
+- **"No depth" must not read as "sky".** With the depth copy off (the cheapest preset) the composite's depth
+  sampler was a 1x1 black texture, so `z == 0` held on every pixel: the sky's roll-off took half the color of
+  the whole picture by day and drew the sun's disk in the middle of the screen. It shipped, because tests
+  looked at the high presets and at night. Every `z == 0.0` branch wants a "there is a depth" test too
+  (`textureSize(depth, 0).x > 1`).
+- Look at the cheapest preset **by day, at full resolution**, in every game: a small white disk or a black sky
+  disappears in a contact sheet. When the high preset covers something (its own sky), the lower ones show what
+  the game itself draws.
+- New passes: also test in enclosed levels, at noon and in rooms full of lamps. Rules that pick surfaces by
+  color: run them over the textures of all the games.
+- Costs: hold the automatic quality still, and log it, inside a measuring window. Fine geometry loses what
+  variable rate shading saved. Cap how many lamps glow in the air.
+- Switching the game inside one process left GL names of the old context in statics (queries, programs,
+  per-game lists): thousands of GL errors a second. Relaunching a process per game was simpler and safe: the
+  parent waits (Windows, with a kill-on-close job object) or `execv`s (Linux).
+- A test launcher whose output is piped never returns when the game inherits the pipe: write to a file, give it
+  a timeout, and free the shared test lock in a trap.
