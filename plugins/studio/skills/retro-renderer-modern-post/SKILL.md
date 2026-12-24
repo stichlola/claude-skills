@@ -2446,3 +2446,20 @@ rooms, the pass shed by the auto quality.
   parent waits (Windows, with a kill-on-close job object) or `execv`s (Linux).
 - A test launcher whose output is piped never returns when the game inherits the pipe: write to a file, give it
   a timeout, and free the shared test lock in a trap.
+
+## Material rules by color, register tiers after a merge, silent size checks (Jak Enhanced, December 2026)
+
+- **A rule that picks a material by its color catches other things.** "Hot orange at night = lava" also lit
+  Daxter, Jak's hair and the Precursor orbs. Test the rule against every model texture of the levels it runs
+  in, on the raw picture and not the graded one; where it can't separate them, tag the real material by
+  texture name at load and let the shader read the tag.
+- **Read the register count again after every merge**, not only per branch. Two branches, each at 168
+  registers on NVIDIA, gave 248 together and would have lost a third of the speed. A value kept alive across
+  a big block, or a test inside an `if`, can cost a whole tier; the same test as a factor was free.
+- **A silent skip on a size mismatch hides a missing feature.** Jak 1's sky is mixed on the CPU from small
+  textures: the 4x HD ones were skipped for their size and the sky went black. Nobody saw it, because the top
+  preset draws its own day sky over it. Resize or log, never just skip.
+- **Never read a bone slot the game did not send this frame**: it holds the previous model's matrices. From
+  some angles the simulated cloth found no wearer and stayed pale.
+- Force the random parts of the evening (red sunset, weather, night kind) before comparing shots of two runs,
+  and wait about 2 s after changing a tuning value: at 0.9 s some shots still showed the previous one.
