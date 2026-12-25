@@ -49,6 +49,24 @@ Tools: Python 3 with opencv-python, numpy, Pillow; ffmpeg/ffprobe (winget Gyan.F
   over them and the panels push out.
 - Keep each version: rename the previous output `… vN.mp4` before rebuilding.
 
+## Motion-design kit in numpy/cv2 (Christmas story, v0.20)
+
+- Fix the cut times first (music with a round tempo: 180 BPM = 3 beats per second, cuts on whole seconds),
+  then restyle freely: sound tracks made for those cuts keep fitting. Cut clips with 0.3 s of tail for the transitions.
+- **Knockout chapter card**: coloured striped card slides up 0.2 s before the cut, the giant number is a hole
+  on the new shot, then the camera dives through it. Zoom towards the distance-transform maximum of the
+  glyph (always inside the ink), scale ~1500 px / its radius, so the card surely leaves the screen.
+- Letters as separate sprites (gradient, dark edge, glow, snow on the top edges of the mask): drop with
+  bounce, hop on alternate beats. No motion on frame 0, which is the story's preview, and the character in it.
+- Transitions, one per cut, never the same twice in a row: whip pan (concat + box blur), zoom punch with RGB
+  split, diagonal split with gold seams, star iris, snow wave. 0.28 s each.
+- Impacts read from the clip (jump of the mean brightness over 4 frames) drive shake, zoom and RGB split.
+- Render in chunks of 1 s with 8 processes (cv2.setNumThreads(1)), join, encode once: 24 s of 1080x1920@60 in
+  about a minute; re-render only the changed chunks.
+- NVIDIA recordings have one audio track (game sound, game music, microphone): before recording set the game's
+  music to 0 and the microphone off, or the added song clashes and can't be cleanly separated afterwards.
+- Free music that is easy to clear: incompetech.com (Kevin MacLeod, CC BY 4.0: put the credit line in the caption).
+
 ## Vertical 9:16 reframing
 
 - Centre slice of a 16:10 source drops corner HUDs/debug counters for free.
