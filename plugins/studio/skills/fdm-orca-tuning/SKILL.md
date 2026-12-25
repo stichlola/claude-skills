@@ -15,6 +15,9 @@ Verified on a Sovol SV08 (mainline Klipper, 0.4 CHT nozzle) with a high-speed PL
 ## Max flow
 - Orca max-flow test: requested flow = start + step x height. Look for the first dull/rough, thin, weak or holed band, or extruder clicks. A sideways step, bend or missing brim is adhesion or motion, not flow.
 - Limit = flow at first defect minus ~15%. Simulate or compute the real flow: acceleration keeps it below the requested one (42 requested was ~38 real).
+- Better test when the result matters: generate a single-wall wavy ring (R ~138 mm, 0.75 mm segments, ~900 mm per turn) whose speed is set from the real extruded area (flow ratio included), flow = height + constant. No corners, so real flow equals requested flow and turns stay above ~4 s. Use a wide base (12 mm out, 25 mm in) so it cannot detach.
+- Verify after printing: map `sd_pos` in the klippy.log Stats lines to G-code E values; that gives commanded flow per height (matched within 0.3 mm3/s here). It does not detect extruder slip: compare wall thickness low vs high with a caliper.
+- Example: 225 C, CHT 0.4: no visible defect up to 45 mm3/s, daily limit kept at 35. Looks say nothing about layer strength: bend a strip at several heights.
 - Vendor "up to 50 mm3/s" figures are maxima at unstated conditions. Do not use them as a daily limit.
 - Check the gain before pushing: on a 26 cm mask, 23 -> 30 mm3/s saved only 4-7 min of ~4 h.
 
