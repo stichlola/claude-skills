@@ -5,7 +5,11 @@ description: Planner-builder (orchestrator-workers + cost-aware model routing) -
 
 # Planner-builder (Fable master + Opus builders)
 
-**Model versions (Davide, 2026-12-21):** planner/reviewer = Fable, builders = **Opus 5.6** (`claude-opus-5-6`).
+**CURRENT RULE (Davide, 2026-12-25): never Fable. Every role (planner, builder, reviewer) = Opus 5.6
+(`claude-opus-5-6`) at effort high.** This overrides every Fable mention and default effort below: where the
+table or the script says `fable`, use `claude-opus-5-6` with `effort: high`.
+
+**Older rule (2026-12-21, replaced):** planner/reviewer = Fable, builders = **Opus 5.6** (`claude-opus-5-6`).
 Wherever this file says Opus, use that version: pass the full ID as `model`; if the tool refuses it, use the
 `opus` alias and tell Davide which version actually ran.
 
