@@ -141,5 +141,12 @@ themselves (env vars, redeploys, dashboard settings) as numbered steps.
   another process to test: the same thread's own minimize/restore hides the bug.
 - A game launcher that reports crashes only on a non-zero exit code misses "it opens and closes":
   also report a game process that ends by itself within its first ~20 s.
+- A window that shows a long job (download, unpack, copy) needs its own thread, `DoEvents` between chunks is not
+  enough: a stalled `Read` blocks it. PowerShell: an STA runspace that runs `Application.Run`, a synchronized
+  hashtable with what to show, a 100 ms timer that draws it. Test it with a local server that stalls 5 s, old
+  script against new: `SendMessageTimeout(WM_NULL)`, then SC_MINIMIZE / SC_RESTORE and `IsIconic`.
+  `SetCurrentProcessExplicitAppUserModelID` takes it out of Windows PowerShell's taskbar group.
+- Record a test window with `PrintWindow`, never ffmpeg `gdigrab title=`: that takes what is on the screen there,
+  so also the user's other windows in front of it.
 - Drive WPF/WinForms windows for screenshots with UI Automation (x:Name = AutomationId, Invoke/Value/
   Toggle patterns) and CopyFromScreen of the BoundingRectangle; no test hooks in the product.
