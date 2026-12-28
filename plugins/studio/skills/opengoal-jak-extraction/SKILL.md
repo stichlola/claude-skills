@@ -1182,3 +1182,13 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   ffmpeg hangs forever). `*display-sha*` set to `#f` from the REPL removes the version stamp; Jak 1's "hint detected"
   debug text needs a crop. Vehicles (Jak 3 buggies) ignore the cpad-get-data bot; Jak 1 `village1-warp` and
   `misty-bike` start in cutscenes/off the zoomer.
+
+## Finding scenery that moves when it shouldn't (lesson, Jak Enhanced wind, Dec 2026)
+- Texture names are hints, not kinds: "bark"/"root" are also rocks and posts, "street" contains "tree", and every shrub
+  draw is alpha tested (ropes, bolts, pebbles, stains). Move only what is a plant by name AND has the holes of leaves;
+  wood only anchors the leaves (reach 0 at the trunk) and never moves.
+- List the whole trilogy offline from the `.fr3` files (`tools/enhanced/wind_list.cpp`, all levels in about a minute)
+  instead of touring levels, and read the list again after each rule change.
+- Prove it with a still camera: photo view, seven `PrintWindow` frames over 3 s, max Farneback flow painted over the first
+  frame. Rock, post and snow must be dark, only leaves (and falling flakes) lit. Do the same on the old build.
+- Give the game clock a few seconds before a light A/B after setting the hour, and compare blinking signs in the same phase.
