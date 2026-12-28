@@ -2463,3 +2463,15 @@ rooms, the pass shed by the auto quality.
   some angles the simulated cloth found no wearer and stayed pale.
 - Force the random parts of the evening (red sunset, weather, night kind) before comparing shots of two runs,
   and wait about 2 s after changing a tuning value: at 0.9 s some shots still showed the previous one.
+
+## A big post shader that stops linking, and rain under roofs (lesson, Jak Enhanced, Dec 2026)
+
+- NVIDIA links no program of more than 65536 instructions ("too many instructions"). glslang doesn't see
+  it, and a game that falls back to its original picture still looks plausible: after every shader change
+  grep the game's log for link errors before trusting a screenshot.
+- Read the whole link log (`GL_INFO_LOG_LENGTH`) and drop the `: warning ` lines, or they hide the error.
+- Every call of a big GLSL function is a copy of it. Call it once inside a loop whose count comes from a
+  uniform (a constant count gets unrolled) and pick the parameters by index.
+- Screen-space rain needs a roof test per drop (a top-down height map, compared at the drop's position),
+  plus a list of rooms where weather is off, plus a test over the camera for the drops on the lens.
+- Take the before/after photos in the real rooms and in a cutscene there, with heavy rain forced on.
