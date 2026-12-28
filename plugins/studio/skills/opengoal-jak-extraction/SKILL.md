@@ -1192,3 +1192,17 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - Prove it with a still camera: photo view, seven `PrintWindow` frames over 3 s, max Farneback flow painted over the first
   frame. Rock, post and snow must be dark, only leaves (and falling flakes) lit. Do the same on the old build.
 - Give the game clock a few seconds before a light A/B after setting the hour, and compare blinking signs in the same phase.
+
+## Grass added to the game's own lawns (lesson, Jak Enhanced, Dec 2026)
+
+- Tufts cut from the level's plants: check the texture under each card (holes, a mostly see-through top). A cattail's
+  solid stalk is an upright quad too, and scattered it is a field of cut-off posts. Copy only the floor's most common
+  grass: a rare dark weed or dry plume spoils a whole lawn.
+- Blades that take the floor's color from the screen also take a rock's beside them (low rocks pass the depth test):
+  compare its blue/green with the floor texture's own, in the hour's light, and fall back to the texture's color.
+- Jak 1's paths are the tfrag DIRT tree: a blended layer up to 35 cm over the lawn, drawn after the shrubs. Treated as
+  the floor, it leaves a bare band with a hard edge; its vertex alpha gives the blades' height toward the path. Plants
+  set on the lawn under it get their feet painted in sand (it looks like a beige block): set them on the layer.
+- Wide plants follow their own slope: turned and copied, each corner needs its height over the floor at the new spot.
+- Wet foliage: soak it once, and no wall's sheen on it, or it goes black with white edges.
+- The first photo after a level loads can show black grass for a moment: take a second one before looking for a bug.
