@@ -21,6 +21,14 @@ Verified on a Sovol SV08 (mainline Klipper, 0.4 CHT nozzle) with a high-speed PL
 - Vendor "up to 50 mm3/s" figures are maxima at unstated conditions. Do not use them as a daily limit.
 - Check the gain before pushing: on a 26 cm mask, 23 -> 30 mm3/s saved only 4-7 min of ~4 h.
 
+## Scattered dashes or seeds on flat walls: check layer order
+- Symptom: short horizontal marks scattered on smooth walls, not on the seam line. Do not start from seam gap or retraction.
+- Cause found on the SV08: `detect_thin_wall=1` (inherited from the stock Sovol profile) with the Classic wall generator makes Orca print sparse infill BEFORE the walls on some layers, even with `is_infill_first=0`.
+- Check in the gcode: per layer and object, flag layers where `;TYPE:Sparse infill` comes before the first `;TYPE:Inner wall`. Compare those heights with the marks.
+- Fix: `detect_thin_wall=0`. Same time, same wall count. Side effect: details under about 0.8 mm may vanish, check the preview.
+- Proven in print (0.28 mm, 2 walls, 225 C): option on = marks, off = clean, infill first everywhere = much worse. Test = three copies of a real band of the model, one setting changed per copy.
+- When a counter reports zero, slice the old preset too: it must report non-zero on the same part.
+
 ## Compare settings on a real, large model
 Tiny parts mislead. Slice the kind of object the user prints and report time, grams and where it changes.
 - Overhang slowdown cost 1-2% on the mask: worth leaving on for curved shapes.
