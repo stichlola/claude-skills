@@ -16,6 +16,8 @@ lo usi da solo quando serve.
 > `SKILL.md` says which one to run: use it instead of writing a new one. When you improve a script, update the script
 > **and** the `SKILL.md` text in the same commit, then run `py tools/scripts_index.py` (rebuilds the tables; `--check`
 > must report 0 problems). First line of every script = what it does + how to call it. No client data in scripts.
+> **After using a skill:** if you changed its script or text, also in a local copy, bring the change back here and push
+> before you finish, so the online version is always the latest. If you changed nothing, do nothing.
 
 ## Skill generali (per ogni progetto: gli agenti le leggono sempre tutte)
 
