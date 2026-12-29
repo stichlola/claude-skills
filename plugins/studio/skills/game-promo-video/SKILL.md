@@ -98,3 +98,18 @@ the voice as an optional input of the build script.
 
 One agent does the whole edit with terse reports; verify with ~6 downscaled frames, not full renders
 watched by the main thread. Re-use build.py between versions instead of rewriting.
+
+## The game's own music, clean (OpenGOAL / 989snd games)
+
+- A recording has steps and hits baked into the music. For a clean tune render the `.MUS` bank offline with
+  the engine's own synth: a ~40-line C++ main linked with the engine's `sound` library that closes the audio
+  device, loads the bank, plays sound 0 and calls `Player::Tick` by hand into a file (100 s in seconds).
+  `Tick` is private: reach it with an explicit template instantiation on `&Player::Tick`; `#define private
+  public` fails to link on MSVC-ABI (access is part of the mangled name). Run it with the build's `bin` on
+  PATH (fmt.dll, common.dll).
+- Play at the game's own volume (0x400): the synth's volume is not linear, a lower one changes the balance of
+  the instruments (only the bass is left). Turn it down afterwards.
+- Never two musics at once: one tune, the shots' isolated hits on top, and for the finale fade the tune out on
+  the event and let the recording's own fanfare play in sync.
+- Choose the start in the tune by scoring its accents at the cut times, and require a loud first 0.8 s.
+- Measure the true peak on the final AAC, not on the WAV: AAC can overshoot the limiter by 2-3 dB.
