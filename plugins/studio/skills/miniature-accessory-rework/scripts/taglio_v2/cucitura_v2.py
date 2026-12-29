@@ -696,15 +696,31 @@ def liscia(g, side, loops, d, R=4.0, alpha=1.5, k_pref=150.0, k_mono=1e5):
     s2 = side.copy(); s2[free] = lab; s2, _ = pulisci(g, s2); return s2
 
 
+
+def lati_da_semi(g, semi, semi_C=None):
+    """etichetta iniziale da semi rigidi per faccia (+1 sopra, -1 sotto, 0 libera): min-cut con le capacita'
+    dei solchi solo sulle facce libere. Se la saldatura ha cambiato le facce, i semi si riportano per centro faccia."""
+    semi = np.asarray(semi)
+    if len(semi) != g['nF']:
+        semi = semi[cKDTree(np.asarray(semi_C, float)).query(g['cen'], workers=-1)[1]]
+    hardU = semi > 0; free = semi == 0
+    fa, cap = g['fa'], g['cap']; pu = np.r_[fa[:, 0], fa[:, 1]]; pv = np.r_[fa[:, 1], fa[:, 0]]; pc = np.r_[cap, cap]
+    lab, fl = mincut(g, free, hardU, pu, pv, pc); side = hardU.copy(); side[free] = lab
+    return side
+
 def trova_cucitura(caso, out_dir=None):
     t0 = time.time(); rep = {'caso': caso.get('nome', '?')}
     V, F, rep['saldatura'] = salda(caso['V'], caso['F']); caso['Vs'] = V
     d = nrm(np.asarray(caso['d'], float)); g = prepara(V, F); caso['_cn'] = g['cn']; rep['t_prepara'] = round(time.time() - t0, 1)
     auto = int(np.asarray(caso.get('auto', 0))) == 1
-    if auto: path0 = collo_auto(g, caso, d, rep); rep['corridoio'] = 5.0
+    if 'semi' in caso:
+        side0 = lati_da_semi(g, caso['semi'], caso.get('semi_C')); lp0 = cicli(g, side0)
+        kS = cKDTree(np.asarray(caso['S'], float)); path0 = lp0[int(np.argmax([np.mean(kS.query(V[l])[0] < 1.0) * len(l) for l in lp0]))]
+        rep['corridoio'] = 'semi'; rep['anelli_semi'] = descrivi_anelli(g, lp0)
+    elif auto: path0 = collo_auto(g, caso, d, rep); rep['corridoio'] = 5.0
     else: path0, rep['corridoio'] = livewire_robusto(g, np.asarray(caso['S'], float), np.asarray(caso['L']).astype(int), d)
     rep['t_livewire'] = round(time.time() - t0, 1)
-    side = orienta(g, lati_da_cucitura(g, path0), d)
+    side = orienta(g, side0 if 'semi' in caso else lati_da_cucitura(g, path0), d)
     side, rep['pulizia_1'] = pulisci(g, side)
     loops = cicli(g, side); main, extra = principale(g, loops, path0)
     v0 = _viol_g(g, side, d, 'cr')[0]; rep['sfil_dopo_mincut'] = round(v0, 2); rep['t_mincut'] = round(time.time() - t0, 1)

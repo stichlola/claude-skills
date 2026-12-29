@@ -312,3 +312,15 @@ Bench results, fresh run on the same day (time in s; old in brackets):
 - **Deterministic:** two runs give identical pieces.
 - **Not yet verified:** rotated case, other clearances, peak memory.
 - **Still open:** the karna_base flap (5.8 mm²) and the bumps of up to 1.1 mm on karna's cut faces.
+
+## Which cut script to use (Dec 2026)
+- **Solid figure, seam follows the geometry** -> `scripts/taglio_v2/` (standard procedure above). Always start here.
+- **You already know which regions belong to which piece** (e.g. head above, collar below) -> same tool with seeds: add to
+  the case `.npz` `semi` (one int per face: +1 upper piece, -1 lower piece, 0 free) and optionally `semi_C` (face centres,
+  used to remap the seeds if welding changes the face count). Use `auto=0` and still pass `S`/`L` (a rough loop near the
+  seam): with `auto=1` it stops with `KeyError: 'sezioni'`. Only the free faces are cut by min-cut. Checked: seeds are
+  respected, and without `semi` the output is identical to the previous version.
+- **Hollow shell** (mask, helmet, horns) -> `scripts/guscio_flangia_pioli.py`: flat planes, inner flange, chamfered edges,
+  peg and socket joints, assembly test, STL and previews. It is a worked example (3 horns): adapt `BIG`, `TOP`, `SYM` and
+  the input trace. Not confirmed by a physical print.
+- `perni_magneti_manifold.py` adds ribbed pins and magnet pockets to pieces that are already cut.

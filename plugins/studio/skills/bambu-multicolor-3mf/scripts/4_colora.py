@@ -20,6 +20,8 @@ def lb(p,nn):
             q=(y<e[15])&(nn[:,1]<-.1)&(C!=PR);I=lambda cx,cz,a,b:((x-cx)/a)**2+((z-cz)/b)**2<1
             du=q&I(*e[:4]);C[q&(C==bianco)&(abs(x-e[0])<e[2]*1.3)&(abs(z-e[1])<e[3]*1.45)&~du]=pelle
             C[du]=bianco;C[du&I(*e[4:8])]=iride;C[du&I(*e[8:12])]=pupilla;C[du&(np.hypot(x-e[12],z-e[13])<e[14])]=bianco
+            if 'palpebre' in Zo: # sguardo socchiuso: cx, alta, pendenza, bassa, spessore ciglia (linee in z)
+                k=Zo['palpebre'][np.argmin(abs(Zo['palpebre'][:,0]-e[0]))];su=k[1]+k[2]*(x-k[0])-.035*(x-k[0])**2;C[du&((z>su)|(z<k[3]+.03*(x-k[0])**2))]=pelle;C[du&(z>su)&(z<su+k[4])]=pupilla
     if len(BT):
         cb,fondo=Zo['col_sfere'];C[C==cb]=fondo
         for b in BT:C[np.linalg.norm(p-b[:3],axis=1)<b[3]*1.04]=cb

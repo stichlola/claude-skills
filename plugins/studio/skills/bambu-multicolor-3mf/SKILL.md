@@ -54,3 +54,5 @@ Step 3 is the only one written per figure. The example's coordinates belong to t
 ## Check before delivering
 Print mesh watertight, 0 non-manifold, 0 degenerate BEFORE and AFTER refining (step 4 prints both); same volume and size; look
 closely at eyes, glasses near the nose, ears, collar, cuffs, buttons, letters. Letters under ~1 mm tall may not print cleanly with 0.4.
+
+- Half-closed eyes: optional `palpebre` array in `zone.npz` (per eye: cx, upper lid z, slope, lower lid z, lash thickness); `4_colora.py` paints skin above/below and a lash line. Check the client reference first: a suspicious look often comes from the brows, with the eyes fully open.
