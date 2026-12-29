@@ -23,7 +23,7 @@ The **32 with the `prisma` wall is the base of the whole series**: printed and a
 |---|---|---|---|---|
 | 25 | `base=24.84 altezza=33` | 33 mm | 51.5 mm wide | simulated only, print `prova_clip` first |
 | 32 | `base=30 altezza=39` | 39 mm | 56.5 mm wide | **printed, approved** |
-| 50 | `base=50 altezza=62` | 62 mm | 76.5 mm wide | simulated only, print `prova_clip` first |
+| 50 | `base=50 altezza=62` | 62 mm | 76.5 mm wide | clip approved by the owner 2026-12-29; full set not confirmed yet |
 
 Most "25" library bases really measure 24.84 mm, a few 25.00; the "50" ones 50.00. The 50 wall is about half as stiff as the 32 when squeezed (same 0.7 mm line, larger radius). Make standard sizes by default; special miniatures only when the owner asks.
 
@@ -63,9 +63,9 @@ New pattern: one function in `motivi.py` plus its entry in `MOTIVI`; nothing els
 ## Measurements proven by hand (0.7 mm wall, 0.32 mm layers, PLA+)
 
 - 32 mm miniatures use a base exactly **30.00 mm** wide at its widest point.
-- Clip: opening 29.84 mm in the model, 3 tabs of 38 degrees, 6.08 mm high, base raised 2.88 mm. Chosen from a printed ladder. Sizes other than 30 mm are extrapolated: print `prova_clip` first.
+- Clip: opening 29.84 mm in the model, 3 tabs of 38 degrees, 6.08 mm high, base raised 2.88 mm. Chosen from a printed ladder. The same clip carried over to a 50 mm base (5 tabs) was approved too. Other sizes are extrapolated: print `prova_clip` first (`PROVATE` in the script lists the approved radii).
 - Screw: 2 starts, 1.45 mm thread, 40 degree flanks, 0.5 mm radial gap. If it binds use `gioco=0.6`, if loose `gioco=0.4`.
-- The complete 32 (wide lid, short thread, 12.5 mm finger room) is confirmed in print. 25 and 50 are not yet: update the table when they are.
+- The complete 32 (wide lid, short thread, 12.5 mm finger room) is confirmed in print. 25 and the full 50 are not yet: update the table when they are.
 - The model is tied to the slicer preset: vase, **5 bottom layers**, layer 0.32 (first 0.25), line 0.7. With other values the clip starts at the wrong height; the script stops if the preset changed.
 
 ## Vase-mode traps

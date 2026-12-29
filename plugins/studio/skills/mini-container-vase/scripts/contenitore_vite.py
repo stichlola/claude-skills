@@ -22,6 +22,7 @@ GONNA, BAND, ZB = 6.5, 8., 5.
 # --- spazi
 DITO = 12.5       # aria tra basetta e parete del tappo: ci entra un medio grosso (15.5 mm) senza schiacciarsi
 LATO = 3.0        # aria minima tra il cerchio spazzato dalla mini (gira col tappo) e il corpo
+PROVATE = (15., 25.) # raggi di basetta la cui clip e' stata provata e approvata
 LARGO_DITO = 23.5 # varco libero tra le due clip davanti
 ss = motivi.ss
 
@@ -111,7 +112,7 @@ def main():
         if p['alta'] < 2.6: av.append(f'basetta bassa ({p["alta"]:.1f} mm): la clip alta la supera, provala')
     elif 'base' in o and 'altezza' in o: re_ = float(o['base'])/2; hm = float(o['altezza']); rm = re_; av.append('senza modello: nessun controllo su parti che sporgono dalla basetta')
     else: raise SystemExit('uso: contenitore_vite.py mini.stl | base=30 altezza=39')
-    if abs(re_-15) > .3: av.append(f'basetta {2*re_:.1f} mm: clip mai provata in stampa a questa misura, stampa prima il pezzo prova_clip')
+    if min(abs(re_-x) for x in PROVATE) > .3: av.append(f'basetta {2*re_:.1f} mm: clip mai provata in stampa a questa misura, stampa prima il pezzo prova_clip')
     n = max(3, round(2*np.pi*re_/31.4)); arco = math.degrees(9.95/re_); prof, ang = clip(re_, n, arco, sh); global CLIP, PL
     if sh: CLIP += sh; PL += sh
     # misure: il corpo deve lasciare girare tutta la mini, il tappo deve lasciare entrare il dito
