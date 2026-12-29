@@ -1,3 +1,4 @@
+"""blender -b --factory-startup --python pulisci.py -- FILE.stl -> cleans doubles and degenerate faces, prints counts before/after (overwrites the STL: use a copy)"""
 import bpy,bmesh,sys
 p=sys.argv[-1];bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.wm.stl_import(filepath=p);o=bpy.context.object
 b=bmesh.new();b.from_mesh(o.data)

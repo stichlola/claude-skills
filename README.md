@@ -12,6 +12,11 @@ lo usi da solo quando serve.
 > fit. When you learn something reusable, or notice a lesson that is missing here, add it to the right
 > skill (or a new one), commit **and push** this repository right away.
 
+> **Scripts:** every reusable script lives in its skill's `scripts/` folder, and the table at the top of that
+> `SKILL.md` says which one to run: use it instead of writing a new one. When you improve a script, update the script
+> **and** the `SKILL.md` text in the same commit, then run `py tools/scripts_index.py` (rebuilds the tables; `--check`
+> must report 0 problems). First line of every script = what it does + how to call it. No client data in scripts.
+
 ## Skill generali (per ogni progetto: gli agenti le leggono sempre tutte)
 
 | Skill | Cosa contiene |

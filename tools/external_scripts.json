@@ -1,0 +1,5 @@
+{"jak-enhanced/scripts/enhanced": ["capture_window.ps1","check_shaders.py","crash_collect.ps1","dev_bin.ps1","dev_build.ps1","dev_goalc.ps1","dev_goalc.py","dev_launch.ps1","dev_reload.ps1","dev_test.ps1","multi_run.ps1","og_repl.py","release.ps1","release_gate.ps1"],
+ "jak3-ue5/tools/blender": ["apply_world.ps1","faraway.py","haven_countryside.py","haven_terrain.py","tunnel.py","world_editor.py","world_export.py"],
+ "jak3-ue5/tools/glb": ["find_props.py","place_props.py"],
+ "jak3-ue5/tools/audio": ["stage_audio.py"],
+ "questboard/tools/tripo": ["pack_rocks_toy.mjs"]}
