@@ -1,14 +1,15 @@
-"""py 4_colora.py CARTELLA STAMPA.stl [ugello_mm=0.4] -> stampa.npz
+"""py 4_colora.py CARTELLA STAMPA.stl [ugello_mm=0.4] [pezzo=N] -> stampa.npz
 Porta le zone sulla mesh da stampare, infittisce i triangoli SOLO lungo i confini (resta chiusa) e toglie cio' che l'ugello non fa."""
 import sys,os,numpy as np,trimesh,scipy.sparse as sp
 from scipy.spatial import cKDTree
 from scipy.sparse.csgraph import connected_components as cc
+PZ=[a for a in sys.argv if a.startswith('pezzo=')];sys.argv=[a for a in sys.argv if a not in PZ];PZ=int(PZ[0][6:]) if PZ else None # pezzo=N: parte tagliata, resta nelle coordinate dell'intero; perno, foro e facce di taglio nel colore N
 D=sys.argv[1];UG=float(sys.argv[3]) if len(sys.argv)>3 else .4
 Zo=np.load(D+'/zone.npz');L=Zo['L'];EY=Zo['occhi'];BT=Zo['sfere'];CO=Zo['colori'];n6=int(Zo['n']);PR=n6 # PR = classe protetta (es. montatura), diventa il colore 'protetto'
 f=np.load(D+'/facce.npz');LO=np.load(D+'/logo.npz') if os.path.exists(D+'/logo.npz') and 'logo' in Zo else None
 def controlla(m,q):
     e=np.sort(m.edges,1);_,k=np.unique(e,axis=0,return_counts=True);print(q,'tri',len(m.faces),'chiuso',m.is_watertight,'non-manifold',(k!=2).sum(),'degeneri',(m.area_faces<1e-9).sum(),'dim',np.ptp(m.vertices,0).round(2),'volume',round(m.volume,1))
-m=trimesh.load(sys.argv[2]);m.merge_vertices();controlla(m,'prima:');v,t=m.vertices,m.faces;v=v-[0,0,v[:,2].min()]
+m=trimesh.load(sys.argv[2]);m.merge_vertices();controlla(m,'prima:');v,t=m.vertices,m.faces;v=v-[0,0,0 if PZ is not None else v[:,2].min()]
 c=v[t].mean(1);w=.35;T=cKDTree(np.c_[f['c'],f['n']*w]);dd,i=T.query(np.c_[c,m.face_normals*w],k=1,workers=4);print('distanza dalla mesh densa: max',dd.max().round(2),'p99',np.percentile(dd,99).round(3))
 def lb(p,nn):
     dd,i=T.query(np.c_[p,nn*w],k=20,workers=6);W=np.exp(-(dd/.2)**2)+1e-9;X=np.zeros((len(p),n6+1),np.float32)
@@ -28,7 +29,9 @@ def lb(p,nn):
     if LO is not None:
         x0,x1,z0,z1,ym=LO['box'];R=int(LO['R']);M=LO['M'];g=Zo['logo'];q=(x>x0+.05)&(x<x1-.05)&(z>g[2])&(z<z1-.1)&(y<ym+.1)&(nn[:,1]<-.6)
         C[q]=np.where(M[((z[q]-z0)*R).astype(int).clip(0,M.shape[0]-1),((x[q]-x0)*R).astype(int).clip(0,M.shape[1]-1)],int(g[0]),int(g[1]))
-    C[C==PR]=int(Zo['protetto']);return C
+    C[C==PR]=int(Zo['protetto'])
+    if PZ is not None:C[np.linalg.norm(p-f['c'][i[:,0]],axis=1)>.3]=PZ
+    return C
 def norm(v,t):
     n=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);return n/(np.linalg.norm(n,axis=1)[:,None]+1e-15)
 LMIN=.11

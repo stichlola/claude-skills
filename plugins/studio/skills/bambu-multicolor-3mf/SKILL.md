@@ -15,9 +15,10 @@ description: Turn a textured figure (Tripo, Hi3D, any mesh with a color texture)
 | [`scripts/1_estrai.py`](scripts/1_estrai.py) | blender -b --factory-startup COPIA.blend --python 1_estrai.py -- CARTELLA OGGETTO [scala_mm=1000] |
 | [`scripts/2_campiona.py`](scripts/2_campiona.py) | py 2_campiona.py CARTELLA  -> facce.npz (colore Lab, centro, normale, area) e i colori presenti per fascia di altezza, |
 | [`scripts/3_zone_esempio.py`](scripts/3_zone_esempio.py) | py 3_zone_esempio.py CARTELLA -> zone.npz |
-| [`scripts/4_colora.py`](scripts/4_colora.py) | py 4_colora.py CARTELLA STAMPA.stl [ugello_mm=0.4] -> stampa.npz |
+| [`scripts/4_colora.py`](scripts/4_colora.py) | py 4_colora.py CARTELLA STAMPA.stl [ugello_mm=0.4] [pezzo=N] -> stampa.npz |
 | [`scripts/5_scrivi_3mf.py`](scripts/5_scrivi_3mf.py) | py 5_scrivi_3mf.py CARTELLA USCITA.3mf "Nome" [profilo.json] -> progetto Bambu Studio gia' dipinto (paint_color per triangolo) |
 | [`scripts/6_anteprima.py`](scripts/6_anteprima.py) | blender -b --factory-startup --python 6_anteprima.py -- CARTELLA -> r0..r5.png: fronte, lato, retro, viso, busto, tre quarti |
+| [`scripts/7_anteprima_pezzi.py`](scripts/7_anteprima_pezzi.py) | blender -b --factory-startup --python 7_anteprima_pezzi.py -- STACCO_mm CARTELLA_SOPRA CARTELLA_SOTTO USCITA -> p0..p4.png, due pezzi dipinti insieme (STACCO 0 = montati, 14 = esplosi) |
 | [`scripts/base.py`](scripts/base.py) | Attrezzi comuni per il passo 3 (zone di colore sulla mesh densa). |
 | [`scripts/logo.py`](scripts/logo.py) | py logo.py CARTELLA x0 x1 z0 z1 ymax soglia taglio_z -> logo.npz |
 <!-- scripts:end -->
@@ -72,4 +73,6 @@ Step 3 is the only one written per figure. The example's coordinates belong to t
 Print mesh watertight, 0 non-manifold, 0 degenerate BEFORE and AFTER refining (step 4 prints both); same volume and size; look
 closely at eyes, glasses near the nose, ears, collar, cuffs, buttons, letters. Letters under ~1 mm tall may not print cleanly with 0.4.
 
+- Figure printed in pieces (e.g. head + body with a peg): cut the finished print mesh first and keep both parts in the coordinates of the whole. One folder per part with copies of `facce.npz`, `zone.npz`, `logo.npz`; `4_colora.py DIR part.stl pezzo=N` colours it (N = colour index for cut faces, peg and hole, i.e. everything not on the original skin); `5_scrivi_3mf.py DIR1,DIR2 out.3mf "Head,Body"` writes one project, one object per part; `7_anteprima_pezzi.py` shows them apart and assembled. Nearest-colour transfer leaves stray patches beside the joint: check the close-up and recolour them.
+- Pegs: Bambu already prints very small sections solid (a 6 x 4 mm peg came out 100% with lightning infill). For thicker ones put boxes in `pieno.npy` in the part folder: they become 100% infill modifiers.
 - Half-closed eyes: optional `palpebre` array in `zone.npz` (per eye: cx, upper lid z, slope, lower lid z, lash thickness); `4_colora.py` paints skin above/below and a lash line. Check the client reference first: a suspicious look often comes from the brows, with the eyes fully open.
