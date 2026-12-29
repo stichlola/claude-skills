@@ -36,6 +36,14 @@ Tiny parts mislead. Slice the kind of object the user prints and report time, gr
 - Ironing by default costs time on curved models (14 min here). Enable per object.
 - Organic supports do not work with variable layer height; use tree hybrid.
 
+## Clips and ribs inside a spiral-vase part
+- A solid part with a thin slot (0.12 mm) cut in from the outer edge keeps ONE contour, so spiral mode stays on: the wall runs in, draws the clip or rib, and comes back. Widen the slot behind the clip (0.8 mm) so it can flex. Slots under ~0.1 mm get closed by the slicer (slice closing radius).
+- A clip is stiff near the solid floor. Raise the held part on ribs (~2.2 mm) so the clip gets free height, and use several short tabs (3 x 38 degrees on a 30 mm disc) instead of long arcs.
+- Verified by hand on 0.7 mm PLA+ walls, 0.32 mm layers, 30.00 mm base with sloped sides: opening 29.92 mm holds well and comes off easily; 30.07 was slightly loose, 29.77 too tight. Print a ladder in 0.08 mm steps with notches as labels; do not guess one value. Other diameters are extrapolation: print a test piece first.
+- Draw the part for the real number of bottom layers (first layer + n x height), or the clip starts at the wrong height.
+- Measure the opening in the sliced G-code (path minus half a line), not only in the STL, and count travels and retractions above the floor: 0 means a real vase. A final move with `E0.00000` is the spiral fading out, not a travel.
+- Measure a base at its widest section, not at one arbitrary height: a chamfered rim read just above the edge gave 29.87 instead of 30.00.
+
 ## Orca CLI on Windows
 - Launch with PowerShell `Start-Process -Wait` and WorkingDirectory = the Orca install folder; direct calls from other shells failed.
 - Use a COPY of the datadir and copies of the presets: `--datadir --slice 0 --load-settings "machine.json;process.json" --load-filaments f.json --arrange 1 --orient 0 --outputdir out model.stl`.
