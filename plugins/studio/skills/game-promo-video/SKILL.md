@@ -107,9 +107,30 @@ watched by the main thread. Re-use build.py between versions instead of rewritin
   `Tick` is private: reach it with an explicit template instantiation on `&Player::Tick`; `#define private
   public` fails to link on MSVC-ABI (access is part of the mangled name). Run it with the build's `bin` on
   PATH (fmt.dll, common.dll).
-- Play at the game's own volume (0x400): the synth's volume is not linear, a lower one changes the balance of
-  the instruments (only the bass is left). Turn it down afterwards.
+- Set the synth up exactly as the game does: its pan table, playback mode 2, the music's volume on groups 1
+  and 2 (`TWEAKVAL.MUS`), and never `SetMasterVolume(16, ..)`: the game doesn't call it, and 0x3ffff wraps in a
+  u16, which gives one channel 4x louder and thousands of crackles. Leave headroom on the group volume (60%):
+  the voices' sum saturates before the master, so the peaks stop at exactly 0.50.
+- Check the render before using it: left/right rms alike, no samples at the ceiling, few clicks (second
+  difference per 10 ms, max over median > 25), and match one tune against a real recording of that level: the
+  same time offset must come out of three separate windows. A sum of loudness and peak misses all of this.
 - Never two musics at once: one tune, the shots' isolated hits on top, and for the finale fade the tune out on
   the event and let the recording's own fanfare play in sync.
 - Choose the start in the tune by scoring its accents at the cut times, and require a loud first 0.8 s.
 - Measure the true peak on the final AAC, not on the WAV: AAC can overshoot the limiter by 2-3 dB.
+
+## Motion design that reads as designed (v0.22 reel)
+
+Read-only sources worth a look: LottieFiles/motion-design-skill (timing, easing, choreography tables),
+tuzhechen2005/opus-video-skills `kinetic-reel` (beat-locked type, transition catalogue),
+Vincentwei1021/video-shotcraft (shot recipe cards, energy arc).
+
+- One signature curve for the whole piece (expo-out in); exits accelerate and are 30-50% shorter; the stagger
+  of a word stays under 0.4 s in total. Three layers always: footage, type, ambient (eco motes, frame ticks).
+- Get the beat from the tune (comb over the onset curve, then phase), put every cut on a beat and the climax on
+  the strongest downbeat; then letters, brackets and pulses all read the same beat.
+- Each caption gets a mechanism that shows its meaning: grass growing out of the underline, lanterns swinging
+  from it, a check drawing itself, a number rolling to 100%.
+- Take the hero transition from the game itself (the Precursor door: eight spiral blades closing on the cut).
+- Draw all light (lines, sparks, rings) on one half-size layer, blur once, add: 30 s of 1080x1920@60 in 40 s
+  with 6 processes. Composite that layer before a full-screen transition, or its glow shows through.
