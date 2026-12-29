@@ -15,12 +15,25 @@ py scripts/contenitore_vite.py base=30 altezza=39 nome=X        # no model: base
 The STL is in mm, with a round base. Output (default: a new Desktop folder; it never overwrites): `X_corpo.stl`, `X_tappo.stl`, `X_prova_clip.stl` when the base size was never printed, `X_rapporto.md`. Exit code 1 or `NON STAMPARE` = do not deliver. Read every `ATTENZIONE` line and pass it on. About 20 s.
 Needs `numpy scipy trimesh manifold3d`, Blender (mesh cleaning) and OrcaSlicer with the vase preset (toolpath check). Paths: env `BLENDER`, `ORCA`, `ORCA_PROFILO`.
 
+## Base design and standard sizes
+
+The **32 with the `prisma` wall is the base of the whole series**: printed and approved by the owner on 2026-12-29 (clip, finger room, screw size, look). Keep its look and measurements unless they ask. The approved STLs are in `modelli/`. Other sizes come from the same rules, one command each:
+
+| Size | Command arguments | Tallest mini, base included | Closed size | Status |
+|---|---|---|---|---|
+| 25 | `base=24.84 altezza=33` | 33 mm | 51.5 mm wide | simulated only, print `prova_clip` first |
+| 32 | `base=30 altezza=39` | 39 mm | 56.5 mm wide | **printed, approved** |
+| 50 | `base=50 altezza=62` | 62 mm | 76.5 mm wide | simulated only, print `prova_clip` first |
+
+Most "25" library bases really measure 24.84 mm, a few 25.00; the "50" ones 50.00. The 50 wall is about half as stiff as the 32 when squeezed (same 0.7 mm line, larger radius). Make standard sizes by default; special miniatures only when the owner asks.
+
 ## Files
 
 | File | Role |
 |---|---|
 | `scripts/contenitore_vite.py` | the generator and all its checks; measurements are named constants at the top |
 | `scripts/motivi.py` | wall patterns: `prisma` (default, the approved one), `righe`, `esagoni`, `liscio` |
+| `modelli/32_*.stl` | the approved base: exact files that were printed |
 | `scripts/misura.py` | finds and measures the round base, grip height of the clip |
 | `scripts/pulisci.py` | Blender mesh cleaning, prints non-manifold and degenerate counts |
 | `scripts/disegni/*.json` | engravings as polygons: treble clef (lid), "this side up" (bottom) |
@@ -52,7 +65,7 @@ New pattern: one function in `motivi.py` plus its entry in `MOTIVI`; nothing els
 - 32 mm miniatures use a base exactly **30.00 mm** wide at its widest point.
 - Clip: opening 29.84 mm in the model, 3 tabs of 38 degrees, 6.08 mm high, base raised 2.88 mm. Chosen from a printed ladder. Sizes other than 30 mm are extrapolated: print `prova_clip` first.
 - Screw: 2 starts, 1.45 mm thread, 40 degree flanks, 0.5 mm radial gap. If it binds use `gioco=0.6`, if loose `gioco=0.4`.
-- Not yet confirmed in print (Dec 2026): the complete wide lid and this short thread. Update this line when they are.
+- The complete 32 (wide lid, short thread, 12.5 mm finger room) is confirmed in print. 25 and 50 are not yet: update the table when they are.
 - The model is tied to the slicer preset: vase, **5 bottom layers**, layer 0.32 (first 0.25), line 0.7. With other values the clip starts at the wrong height; the script stops if the preset changed.
 
 ## Vase-mode traps

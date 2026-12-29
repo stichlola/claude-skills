@@ -115,7 +115,7 @@ def main():
     n = max(3, round(2*np.pi*re_/31.4)); arco = math.degrees(9.95/re_); prof, ang = clip(re_, n, arco, sh); global CLIP, PL
     if sh: CLIP += sh; PL += sh
     # misure: il corpo deve lasciare girare tutta la mini, il tappo deve lasciare entrare il dito
-    R0 = math.ceil(10*max(re_+DITO-g-T_H+.05, rm+LATO+LINE+.1))/10; H = max(45., math.ceil(2*(hm+2*FLOOR+PED+testa-PL))/2); RL = R0+g+LINE+T_H
+    R0 = math.ceil(10*max(re_+DITO-g-T_H+.05, rm+LATO+LINE+.1))/10; H = max(min(45., 3*re_), math.ceil(2*(hm+2*FLOOR+PED+testa-PL))/2); RL = R0+g+LINE+T_H
     nome = re.sub(r'[^\w-]+', '_', o.get('nome') or (os.path.splitext(os.path.basename(f[0]))[0] if f else f'base{2*re_:g}')); out = o.get('out') or os.path.join(os.path.expanduser('~'), 'Desktop', f'contenitore vite {nome}')
     if os.path.exists(out) and os.listdir(out): raise SystemExit(f'FERMO: la cartella "{out}" esiste gia\': scegli un altro nome= o out=')
     z, th, RB = griglia_corpo(R0, H, mot); pend = math.degrees(math.atan(np.abs(np.diff(RB, axis=0)/np.diff(z)[:, None])[z[1:] < H-BAND].max()))
