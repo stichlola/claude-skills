@@ -53,6 +53,22 @@ Smart Mesh P2 is the low-poly generation of this date: quads by default, `face_l
 | Blender details | 5,000 | nails, bows, straps |
 | **Total** | **68,000** | |
 
+### P2 or P1, part by part
+
+Rule: **P2 for what bends, P1 for what stays almost rigid.** P2 gives quads and `symmetry`; P1 gives triangles only, no `symmetry`, at about a third of the price (2026-12-30, with 2K texture: P2 110 credits, P1 45). A reasoned choice, not yet proven on a finished avatar.
+
+| Part | Version | Why |
+|---|---|---|
+| Head | P2 | eyelids and mouth move |
+| Body | P2 | shoulders, elbows, hips, knees |
+| Hair and ears, top and shorts, boots | P1 | swing, follow the body, or stay rigid |
+| Hand | P1 first | P2 if the fingers fold badly |
+| Jacket | P1 first | loose, takes its weights from the body; check the elbows |
+| Tail | P1 first | if it folds badly, quad retopology (about 10 credits) |
+
+**Head settings:** `tripo_multiview_to_model` with the front and side pictures, `family: smart_mesh`, P2, `quad: true`, `face_limit: 6000` (6,000 quads = about 12,000 triangles; `face_limit` counts quads when `quad` is on), `symmetry: true`, texture 2K. The 6,000 is an estimate from the 70,000 budget.
+**When it arrives, check:** real triangle count, rings of edges around eyes and mouth (Tripo does not promise them), left and right equal, face not baked into the wrong side. Then in Blender: fix those rings, add the mouth bag and separate eyeballs, and count their triangles too.
+
 The user approves credits per generation. Quote the whole list at the start, not only the first two parts: two parts were once quoted at 60 credits and the full list came to several hundred.
 
 ## VRChat limits (PC)

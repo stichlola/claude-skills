@@ -52,7 +52,8 @@ Every picture of the same character follows the same rules, so the parts fit tog
 5. Wait about 30 seconds. The picture fades in: judge it only when the background has its color.
 6. **Compare with the client's picture point by point** (face shape, eyes, mouth, colors, count and side of accessories), then ask for numbered corrections in the same chat, "same framing". Two or three rounds are normal.
 7. Further views (side, back) in the same chat, from the approved front.
-8. **Show the owner the picture before spending 3D credits.** Whether the client must approve it too is the owner's call: suggest it when parts were invented or the pose is new.
+8. **Download:** hover the picture, the three dots at its top right, `Scarica` (Download). It lands in the browser's Downloads folder as `Gemini_Generated_Image_*.jpeg`, 2048x2048, about 10 seconds. Copy it to the job folder under a clear name. On a slow connection ask for a smaller picture (1024) for the tries and keep full size for the final one.
+9. **Show the owner the picture before spending 3D credits.** Whether the client must approve it too is the owner's call: suggest it when parts were invented or the pose is new.
 
 ## Request that works
 
