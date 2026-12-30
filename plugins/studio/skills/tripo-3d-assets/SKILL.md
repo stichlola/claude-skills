@@ -22,6 +22,8 @@ description: How to make game-ready 3D models with the Tripo API (tripo3d.ai) ch
 Lessons from making ~150 models for a top-down toy-diorama game (QuestBoard) and its Unreal sibling.
 Follow them unless the user asks otherwise; they save credits and re-dos.
 
+**Reference picture first:** nearly every figure starts with `gemini-reference-images` (complete the character, set the pose, redraw small parts) before a paid 3D generation.
+
 **Avatars and characters for VRChat or VRM:** use `vrchat-avatar-parts` (head, body, hand and clothes generated separately).
 
 ## Hard rules
@@ -125,7 +127,7 @@ Texture steps for route C:
 
 Shared rules:
 
-- **Pictures:** the user makes them (e.g. with Gemini) and sends them as **files**. Images pasted inline
+- **Pictures:** make them with Gemini (`gemini-reference-images`); when the user makes them they send them as **files**. Images pasted inline
   in chat may arrive downscaled (~1024) or not as files at all. Below 2048, upscale x4 with Real-ESRGAN
   first. White background, objects well apart, same 3/4 top view, one family and similar size per
   sheet, at most 4 objects.
