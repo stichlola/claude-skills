@@ -22,6 +22,8 @@ description: How to make game-ready 3D models with the Tripo API (tripo3d.ai) ch
 Lessons from making ~150 models for a top-down toy-diorama game (QuestBoard) and its Unreal sibling.
 Follow them unless the user asks otherwise; they save credits and re-dos.
 
+**Avatars and characters for VRChat or VRM:** use `vrchat-avatar-parts` (head, body, hand and clothes generated separately).
+
 ## Hard rules
 
 - **Two wallets: pick the one the user pays with.** The API key, `tripo-cli` and `openapi.tripo3d.ai`
