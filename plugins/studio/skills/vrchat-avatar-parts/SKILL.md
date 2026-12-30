@@ -126,6 +126,14 @@ Read 2026-12-30 on [the official page](https://creators.vrchat.com/avatars/avata
 
 ## Rig, faces, Unity
 
+**Who makes the bones (owner's choice, 2026-12-30): Claude, by script in Blender. AccuRIG is the spare.**
+
+- Build the skeleton after cleaning and clothes, on the final topology, with names Unity maps as Humanoid (`Hips Spine Chest Neck Head`, `Shoulder/UpperArm/LowerArm/Hand`, fingers, legs, feet). Leave `UpperChest` unmapped: VRChat warns that it causes IK problems.
+- Tail, ears, hair and hanging straps get their own bone chains for PhysBones. The sources read on AccuRIG only describe a body and finger rig.
+- Body and hands get their weights first, then the clothes copy them from the body. Boots, buckles and other hard parts: 100% on one bone.
+- Test poses before going on: arms up, elbow 90 degrees, fist, sit, squat, twist, head turn.
+- **When to use [AccuRIG](https://reallusion.com/auto-rig/accurig)** (free, Windows, used by hand, A-pose accepted): only if shoulders or fingers still fold badly after a weight fix. Give it the body and hands alone, export FBX, then copy its weights onto the Blender skeleton with `Data Transfer`. Do not keep its skeleton as the final one. Not tried here yet.
+
 - Shape keys only after the topology is final. 15 visemes `vrc.v_sil pp ff th dd kk ch ss nn rr aa e ih oh ou`: sculpt `aa`, `oh`, `ch`, mix the others. `sil` must move something, or Unity drops it.
 - Test Smile + Blink + `aa` together, and Blink at 0.5.
 - Clothes: `Data Transfer` of the vertex groups from the body, at most 4 bones per vertex, normalize. Hard accessories: 100% on one bone.
