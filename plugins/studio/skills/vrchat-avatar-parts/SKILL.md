@@ -15,7 +15,7 @@ description: Make a 3D avatar for VRChat (or VRM/VTuber) from a 2D character she
 | [`scripts/avatar_audit.py`](scripts/avatar_audit.py) | blender -b --factory-startup AVATAR.blend --python avatar_audit.py -- [collection=NAME] [budget=70000] -> read-only check against the VRChat PC limits, exit 1 on PROBLEM |
 <!-- scripts:end -->
 
-**Status:** the part-by-part order is the shop owner's own method (2026-12-30). The budget table and the picture preparation are a plan put together from the sources at the end, not yet proven here on a finished avatar: after the first one, replace the numbers with the real ones.
+**Status:** the part-by-part order is the shop owner's own method (2026-12-30). The head and the picture preparation have been done once; the rest of the budget table is still a plan from the sources at the end, not yet proven here on a finished avatar: replace the numbers with the real ones.
 
 Read first: `tripo-3d-assets` (spending rules, Studio MCP), `mesh-hygiene`, `blender-render-veloce` for the client's pictures.
 
@@ -28,9 +28,13 @@ A whole figure from one prompt or one full-body picture spends almost all its de
 1. **Read the sheet and write the part list.** Per part: where it is drawn, colors, what touches it, how it moves. List contradictions between views and settle each one once. Check in the client's messages whether they want 3D at all: "avatar" is also used for 2D.
 2. **One clean picture per part**, large, alone, on a plain background. A head that is 200 px tall on the sheet is too small for a clean face: have Gemini redraw it big from the sheet (`gemini-reference-images`), then compare it with the sheet before paying for 3D. The official art wins over a nicer redraw. Uploading a client's art to an image service needs the user's OK.
    - Head: front view, neutral closed mouth, eyes open, **fringe moved off the eyes** or no hair at all when hair is a separate part.
-   - Body: **A-pose** (standard in `gemini-reference-images`), plain tight base layer, no accessories, fingers apart.
-   - Hand: one hand, open, back of the hand toward the camera.
-   - Clothes: each garment empty, as on an invisible mannequin, same pose as the body.
+   - Body: **no head and no hands**, because they are separate parts: neck cut flat just below the chin, arms cut flat at the wrist. Otherwise the generator spends triangles on a head and hands you throw away. **A-pose** (standard in `gemini-reference-images`), plain tight base layer, no accessories. The base layer must not cover skin the character shows: a high collar in the picture becomes a gray neck in the texture.
+   - Hand: one hand with a short piece of forearm, open, fingers apart, back of the hand toward the camera, short nails when long nails are made in Blender.
+   - Hair with ears: empty wig, front + side + back.
+   - Boot: empty, front + side. Check that buckles are on the same side in both views; if not, mirror one picture instead of drawing it again.
+   - Tail: one side view, straight or slightly curved.
+   - Clothes: each garment empty, as on an invisible mannequin, same pose as the body, front + back. Name the fabric ("matte cotton, not leather"): black cloth tends to come back as shiny leather. If a correction barely changes the picture, ask for a completely new one instead of another edit.
+   - No cast shadow, floor line or base in any picture: `kelano86/tripo-character` reports that they get modelled as geometry.
 3. **Generate the head alone and stop.** Show it from all sides. The rest starts only when the face is approved: it is the part clients judge.
 4. Body, then one hand (mirror it), then each garment, tail and boots.
 5. **Small things in Blender, not in Tripo:** nails, bows, straps, buckles, pendants, thin stripes and symbols (drawn as clean shapes or in the texture).
@@ -69,6 +73,8 @@ Rule: **P2 for what bends, P1 for what stays almost rigid.** P2 gives quads and 
 
 **Head settings:** `tripo_multiview_to_model` with the front and side pictures, `family: smart_mesh`, P2, `quad: true`, `face_limit: 6000` (6,000 quads = about 12,000 triangles; `face_limit` counts quads when `quad` is on), `symmetry: true`, texture 2K. The 6,000 is an estimate from the 70,000 budget.
 **Side view:** `left` is the picture where the face looks to the LEFT of the image (checked 2026-12-30 with the free `tripo_generate_multiview_images`).
+**All views of a part go into one generation.** Give `tripo_multiview_to_model` every view you have in the same call (`front` is required, plus any of `left`, `right`, `back`): boot = front + side, hair = front + side + back, jacket = front + back. Never one generation per view. The documented price is the same as from one picture. Only a part with a single useful picture (hand, tail) goes through `tripo_image_to_model`.
+**First head, measured 2026-12-30:** front + left, settings above, about 36 seconds: 6,061 faces (5,649 quads, 412 triangles) = 11,710 triangles, 0 non-manifold, 0 degenerate, edge rings present around eyes and mouth, 19 loose shells, very good likeness.
 **When it arrives, check:** real triangle count, rings of edges around eyes and mouth (Tripo does not promise them), left and right equal, face not baked into the wrong side. Then in Blender: fix those rings, add the mouth bag and separate eyeballs, and count their triangles too.
 
 The user approves credits per generation. Quote the whole list at the start, not only the first two parts: two parts were once quoted at 60 credits and the full list came to several hundred.
@@ -96,6 +102,7 @@ Read 2026-12-30 on [the official page](https://creators.vrchat.com/avatars/avata
 
 - Generated parts arrive with quaternion rotation and an odd scale: bake `matrix_world` into the mesh before placing.
 - Put every part on the sheet's front and side view at the same height; scale by the eyes and shoulders, not by the bounding box.
+- **Where the parts meet:** neck and wrists. Leave a little extra length on both sides, cut both with the same plane, then join. `Sinme52/3d-person-maker` also blends the body's neck into the bust's neck and removes skin hidden by clothes.
 - **Neck seam:** same number of vertices on both rings, weld, average the normals, or hide it under a collar. Match the skin color in both textures: two generations never give the same tone.
 - Under clothes delete the body if the garment never comes off; otherwise a shape key that pulls the skin in 5-10 mm, switched by the same toggle.
 - AI meshes come in many loose shells, which breaks automatic weights: merge by distance first (`mesh-hygiene`).
