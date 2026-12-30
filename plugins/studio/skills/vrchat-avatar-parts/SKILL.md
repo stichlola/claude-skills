@@ -28,7 +28,7 @@ A whole figure from one prompt or one full-body picture spends almost all its de
 1. **Read the sheet and write the part list.** Per part: where it is drawn, colors, what touches it, how it moves. List contradictions between views and settle each one once. Check in the client's messages whether they want 3D at all: "avatar" is also used for 2D.
 2. **One clean picture per part**, large, alone, on a plain background. A head that is 200 px tall on the sheet is too small for a clean face: have Gemini redraw it big from the sheet (`gemini-reference-images`), then compare it with the sheet before paying for 3D. The official art wins over a nicer redraw. Uploading a client's art to an image service needs the user's OK.
    - Head: front view, neutral closed mouth, eyes open, **fringe moved off the eyes** or no hair at all when hair is a separate part.
-   - Body: **T-pose** (standard in `gemini-reference-images`), plain tight base layer, no accessories, fingers apart.
+   - Body: **A-pose** (standard in `gemini-reference-images`), plain tight base layer, no accessories, fingers apart.
    - Hand: one hand, open, back of the hand toward the camera.
    - Clothes: each garment empty, as on an invisible mannequin, same pose as the body.
 3. **Generate the head alone and stop.** Show it from all sides. The rest starts only when the face is approved: it is the part clients judge.
@@ -89,6 +89,7 @@ Read 2026-12-30 on [the official page](https://creators.vrchat.com/avatars/avata
 - Test Smile + Blink + `aa` together, and Blink at 0.5.
 - Clothes: `Data Transfer` of the vertex groups from the body, at most 4 bones per vertex, normalize. Hard accessories: 100% on one bone.
 - Export the FBX before any VRM: the VRM add-on can make the FBX lose its shape keys.
+- The model is made in A-pose; Unity wants the T-pose: set it in the Humanoid `Configure` screen (`Enforce T-Pose`), without remaking the mesh.
 - Unity 2022.3.22f1 through the VRChat Creator Companion. Import: Humanoid, Blend Shape Normals None, Read/Write on (off forces Very Poor). Check that Unity did not take a hair or muzzle bone as `Jaw`.
 - PhysBones: head collider first, set `endpointPosition`, use angle limits before adding colliders. Test while moving, not only in still pictures.
 - Installs, logins, licences and the upload to VRChat are the user's.
