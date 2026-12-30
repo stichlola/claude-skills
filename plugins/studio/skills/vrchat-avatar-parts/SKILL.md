@@ -61,12 +61,14 @@ Rule: **P2 for what bends, P1 for what stays almost rigid.** P2 gives quads and 
 |---|---|---|
 | Head | P2 | eyelids and mouth move |
 | Body | P2 | shoulders, elbows, hips, knees |
-| Hair and ears, top and shorts, boots | P1 | swing, follow the body, or stay rigid |
+| Hair and ears, boots | P1 | swing or stay rigid; matching boots: generate one, mirror it |
+| Tight clothes (top, shorts, stockings) | **Blender, no credits** | copy the body's faces and push them out a few mm: they fit and take the body's weights; stockings and fishnet go in the texture |
 | Hand | P1 first | P2 if the fingers fold badly |
 | Jacket | P1 first | loose, takes its weights from the body; check the elbows |
 | Tail | P1 first | if it folds badly, quad retopology (about 10 credits) |
 
 **Head settings:** `tripo_multiview_to_model` with the front and side pictures, `family: smart_mesh`, P2, `quad: true`, `face_limit: 6000` (6,000 quads = about 12,000 triangles; `face_limit` counts quads when `quad` is on), `symmetry: true`, texture 2K. The 6,000 is an estimate from the 70,000 budget.
+**Side view:** `left` is the picture where the face looks to the LEFT of the image (checked 2026-12-30 with the free `tripo_generate_multiview_images`).
 **When it arrives, check:** real triangle count, rings of edges around eyes and mouth (Tripo does not promise them), left and right equal, face not baked into the wrong side. Then in Blender: fix those rings, add the mouth bag and separate eyeballs, and count their triangles too.
 
 The user approves credits per generation. Quote the whole list at the start, not only the first two parts: two parts were once quoted at 60 credits and the full list came to several hundred.
