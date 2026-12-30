@@ -75,6 +75,19 @@ Rule: **P2 for what bends, P1 for what stays almost rigid.** P2 gives quads and 
 **Side view:** `left` is the picture where the face looks to the LEFT of the image (checked 2026-12-30 with the free `tripo_generate_multiview_images`).
 **All views of a part go into one generation.** Give `tripo_multiview_to_model` every view you have in the same call (`front` is required, plus any of `left`, `right`, `back`): boot = front + side, hair = front + side + back, jacket = front + back. Never one generation per view. The documented price is the same as from one picture. Only a part with a single useful picture (hand, tail) goes through `tripo_image_to_model`.
 **First head, measured 2026-12-30:** front + left, settings above, about 36 seconds: 6,061 faces (5,649 quads, 412 triangles) = 11,710 triangles, 0 non-manifold, 0 degenerate, edge rings present around eyes and mouth, 19 loose shells, very good likeness.
+**First full set, measured 2026-12-30** (each part right at the first generation, 28-45 seconds each):
+
+| Part | Version, `face_limit` | Triangles | Found on arrival |
+|---|---|---|---|
+| Body, front + left | P2 quads, 5000 | 10,260 | clean loops on limbs, 142 boundary edges, 12 non-manifold |
+| Hair with ears, front + left + back | P1, 12000 | 11,744 | closed, 2 non-manifold |
+| Jacket, front + back | P1, 8000 | 8,168 | 44 boundary and 75 non-manifold edges, lining missing inside the back: close it in Blender |
+| Boot, front + right | P1, 4000 | 3,880 | 17 shells |
+| Hand, one picture | P1, 2000 | 1,911 | palm invented well, open at the wrist |
+| Tail, one picture | P1, 5000 | 5,098 | closed, clean |
+
+Assembled with mirrored boot and hand: 57,490 triangles, which leaves about 12,000 for the small details. How the P1 parts bend is not tested yet.
+
 **When it arrives, check:** real triangle count, rings of edges around eyes and mouth (Tripo does not promise them), left and right equal, face not baked into the wrong side. Then in Blender: fix those rings, add the mouth bag and separate eyeballs, and count their triangles too.
 
 The user approves credits per generation. Quote the whole list at the start, not only the first two parts: two parts were once quoted at 60 credits and the full list came to several hundred.
@@ -103,6 +116,9 @@ Read 2026-12-30 on [the official page](https://creators.vrchat.com/avatars/avata
 - Generated parts arrive with quaternion rotation and an odd scale: bake `matrix_world` into the mesh before placing.
 - Put every part on the sheet's front and side view at the same height; scale by the eyes and shoulders, not by the bounding box.
 - **Where the parts meet:** neck and wrists. Leave a little extra length on both sides, cut both with the same plane, then join. `Sinme52/3d-person-maker` also blends the body's neck into the bust's neck and removes skin hidden by clothes.
+- Generated parts face +X: rotate -90 degrees around Z to face -Y.
+- **Proportions:** a body drawn again by the image tool comes back with ordinary proportions. Measure the sheet (sole, boot top, knee, shorts hem, waist, shoulder, chin, eyes) and stretch the body with one smooth height curve through those points, then widen the legs. The first one needed about 1.5 times longer legs. Do it before weights and shape keys.
+- **Arms in loose sleeves:** compare the middle of the sleeve with the middle of the arm at three points and move the arm onto the sleeve, or it comes out through the back.
 - **Neck seam:** same number of vertices on both rings, weld, average the normals, or hide it under a collar. Match the skin color in both textures: two generations never give the same tone.
 - Under clothes delete the body if the garment never comes off; otherwise a shape key that pulls the skin in 5-10 mm, switched by the same toggle.
 - AI meshes come in many loose shells, which breaks automatic weights: merge by distance first (`mesh-hygiene`).
