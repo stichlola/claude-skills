@@ -28,7 +28,7 @@ A whole figure from one prompt or one full-body picture spends almost all its de
 1. **Read the sheet and write the part list.** Per part: where it is drawn, colors, what touches it, how it moves. List contradictions between views and settle each one once. Check in the client's messages whether they want 3D at all: "avatar" is also used for 2D.
 2. **One clean picture per part**, large, alone, on a plain background. A head that is 200 px tall on the sheet is too small for a clean face: have Gemini redraw it big from the sheet (`gemini-reference-images`), then compare it with the sheet before paying for 3D. The official art wins over a nicer redraw. Uploading a client's art to an image service needs the user's OK.
    - Head: front view, neutral closed mouth, eyes open, **fringe moved off the eyes** or no hair at all when hair is a separate part.
-   - Body: A-pose, plain tight base layer, no accessories, fingers apart.
+   - Body: **T-pose** (standard in `gemini-reference-images`), plain tight base layer, no accessories, fingers apart.
    - Hand: one hand, open, back of the hand toward the camera.
    - Clothes: each garment empty, as on an invisible mannequin, same pose as the body.
 3. **Generate the head alone and stop.** Show it from all sides. The rest starts only when the face is approved: it is the part clients judge.

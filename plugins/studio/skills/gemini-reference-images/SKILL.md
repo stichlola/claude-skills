@@ -17,6 +17,8 @@ description: Make or fix the reference picture BEFORE any 3D modeling (Tripo, Hi
 
 **Shop rule (2026-12-30): nearly every figure starts here.** Clients rarely send the whole character, or they want a specific pose. Make the right picture first, then the model. Skip this only when the client's own picture is already right: whole subject, sharp, correct pose, nothing important hidden.
 
+**VRChat avatars, game characters and game assets: always**, even when the client's picture is good, because the parts must be split and standardized (next section). **High poly** (statues, detailed miniatures, sculpts, a high-poly source to bake from): whenever a good reference is missing.
+
 Do it in **Gemini in the browser, with the owner's account that has the paid plan**. No Higgsfield, Tripo or other image credits unless the owner asks.
 
 ## When and what to ask for
@@ -27,7 +29,19 @@ Do it in **Gemini in the browser, with the owner's account that has the paid pla
 | the character, but wants another pose | the same character in that pose, whole body, limbs apart from the body where the pose allows |
 | a small or blurry drawing, a sheet with many views | one part, large, alone |
 | an avatar to build in parts | one picture per part (`vrchat-avatar-parts`) |
+| a character for VRChat or a game | the body in **T-pose**, then each part alone, all in the same standard |
+| material for a high-poly model | the same subject with the fine detail readable: folds, seams, engraving, fur or hair in clear locks, side light soft enough to show relief |
 | a flat drawing with outlines | the same thing as a clean stylized 3D model with soft shading, no outlines: flat line art gives the generator no volume to read |
+
+## The standard for avatars and games
+
+Every picture of the same character follows the same rules, so the parts fit together and can be redone one at a time:
+
+- **T-pose:** arms straight and level at shoulder height, palms down, fingers slightly apart, legs straight and a little apart, feet forward, head looking straight ahead, neutral face.
+- Front view first; side and back from the approved front, same height of eyes, shoulders, waist and feet.
+- Square picture, plain light gray background, flat even light, no perspective, no shadow on the ground, no text.
+- Order: full body in T-pose with everything on (the master, to check proportions) -> body in a plain base layer -> head without hair -> hair -> one hand -> each garment empty, in the shape it has in T-pose -> boots, tail, accessories.
+- Always attach the master and the client's sheet when asking for the next part, so colors and proportions do not drift.
 
 ## Steps
 
