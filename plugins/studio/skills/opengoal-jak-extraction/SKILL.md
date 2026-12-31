@@ -1250,3 +1250,5 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - **An upscaled rock texture can turn into tree bark.** Look at the picture alone before blaming the geometry. Measure from
   the mesh which way the picture lies and its meters per repeat (Sandover's walls: u goes up, ~8 x 5 m), then lay the new one so.
 - Flat black shapes at the water line of Sandover's cliffs are the game's own cave backs, not a bug.
+- **Don't round the rock walls' edges.** Their blocks touch without being welded, so curving each open edge on its own opened
+  cracks that light came through. The owner also asked for the previous rocks back after seeing the new painted picture in play.
