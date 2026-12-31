@@ -1238,3 +1238,15 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - New ground/wall pictures: match the game's mean color; sand takes the drawing's brightness only; damage goes on a few
   whole UV tiles. Straight seams left after that were geometry creases: round them.
 - Frame rates on a laptop: read the GPU clock with them. Asleep (277 MHz) it gave 1-45 fps for a 60 fps scene.
+
+## Which kind of piece is it? (replacing a Jak 1 level's parts, 2026-12-31)
+
+- A plant can be **tfrag, tie, wind tie or shrub**, and each needs its own replacement code. Look for its name in the
+  trees' `proto_names` first: Sandover's `palmplant-top` is a **shrub** (its matrices are in `packed_vertices`; proto names
+  may end in `.mb`), not a wind tie as its leaf texture suggests.
+- **Moving models (merc)**: list and dump them from the .fr3 first (Jak Enhanced: `merc_dump <file.fr3> [<out dir> <name>]`).
+  Keep one part per game draw, so each keeps its bone and its environment map; leave room between parts that turn separately.
+- Our own models must skip the "round the game's corners" pass: the plant went from 155k to 2.4M triangles before that.
+- **An upscaled rock texture can turn into tree bark.** Look at the picture alone before blaming the geometry. Measure from
+  the mesh which way the picture lies and its meters per repeat (Sandover's walls: u goes up, ~8 x 5 m), then lay the new one so.
+- Flat black shapes at the water line of Sandover's cliffs are the game's own cave backs, not a bug.
