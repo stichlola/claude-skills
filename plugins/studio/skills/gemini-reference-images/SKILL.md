@@ -64,6 +64,12 @@ Every picture of the same character follows the same rules, so the parts fit tog
 - One subject and one view per picture. For Tripo multiview make the views one at a time.
 - Describe trademarked characters by their look, without the name.
 
+## Letting the owner choose (lesson, Dec 2026)
+
+- One square picture split 2x2 gives four versions for one request; put a letter and a number on each (A1..A4) and the
+  owner answers "L4". Describe each quadrant by its place, and keep style, colors and view the same in all four.
+- Several items: one tab each, in parallel. The chosen quadrant is also a texture: unwarp it onto the model's UV.
+
 ## Limits
 
 - The client's original decides whenever the redraw differs.

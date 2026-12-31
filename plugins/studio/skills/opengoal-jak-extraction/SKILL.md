@@ -1223,3 +1223,18 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - Wide plants follow their own slope: turned and copied, each corner needs its height over the floor at the new spot.
 - Wet foliage: soak it once, and no wall's sheen on it, or it goes black with white edges.
 - The first photo after a level loads can show black grass for a moment: take a second one before looking for a bug.
+
+## Remaking a level's pieces in place (lesson, Jak Enhanced's Sandover, Dec 2026)
+
+- First ask what draws it: `jak-enhanced/scripts/enhanced/what_draws.py` paints a view by piece (proto or tfrag texture) in
+  10 s. The boxy beams looked like the `hut-beam` proto, but the ones in sight were tfrag.
+- Tfrag has no copies, but welded connected components do: 25 beams all had 41 corners in 5 rings. Fit the rings
+  (k-means along the main axis), rebuild each with one Blender script, one glb in level space.
+- Light: each new vertex takes the baked colors of the nearest point of the old piece that faces the same way. Bucket the
+  old triangles in cells, or the load takes seconds.
+- Turn the draw's clamp off for the new models: a repeat over 1 smears into rings and looks like a modeling mistake.
+- Keep new models out of the automatic rounding (57k triangles became 500k).
+- The old low-poly piece may close a hole (the tile's front face): look down the steepest slope for sky.
+- New ground/wall pictures: match the game's mean color; sand takes the drawing's brightness only; damage goes on a few
+  whole UV tiles. Straight seams left after that were geometry creases: round them.
+- Frame rates on a laptop: read the GPU clock with them. Asleep (277 MHz) it gave 1-45 fps for a 60 fps scene.
