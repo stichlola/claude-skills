@@ -1253,4 +1253,10 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   `scenery.json`, drawn over the game's near the camera), not the game's and not the rounding: removed 2026-12-31. A test with
   "our models off" must turn off **every** replacement system (`rounded.json` and `scenery.json` are separate), or it blames the game.
   A quick check: cast a ray at the mesh data; if the piece hit doesn't have the shape on screen, something else is drawn there.
+- **Water reflections, three faults and their causes (2026-12-31):** (1) shapes of palm leaves out at sea: the fallback that reads the
+  screen where the ray vanishes didn't check depth; anything under ~0.3-0.55x the water's own distance must count as sky, *and* the
+  sample must not take that leaf's shade afterwards. (2) restless mirror far off: fade the waves' tilt with distance (25% from 110 m), for the
+  mirror only, not the glints. (3) a pale band with straight sides: a late rule that restores "translucent light columns" took the
+  translucent sea for one. To find such a rule force the water to black: what still shows is added after it.
+- After a shader edit wait ~10 s for the hot reload before comparing, and look for `C9999` in the log: on a failed compile the old shader stays.
 - The owner asked for the previous rocks back after seeing the new rock picture, worn wall edges and Tripo boulders in play.
