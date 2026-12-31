@@ -1249,6 +1249,8 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - Our own models must skip the "round the game's corners" pass: the plant went from 155k to 2.4M triangles before that.
 - **An upscaled rock texture can turn into tree bark.** Look at the picture alone before blaming the geometry. Measure from
   the mesh which way the picture lies and its meters per repeat (Sandover's walls: u goes up, ~8 x 5 m), then lay the new one so.
-- Flat black shapes at the water line of Sandover's cliffs are the game's own cave backs, not a bug.
-- **Don't round the rock walls' edges.** Their blocks touch without being welded, so curving each open edge on its own opened
-  cracks that light came through. The owner also asked for the previous rocks back after seeing the new painted picture in play.
+- **Near-black rocks full of bright slits, and "black caves" at the water line, were our own Tripo boulders** (Jak Enhanced's
+  `scenery.json`, drawn over the game's near the camera), not the game's and not the rounding: removed 2026-12-31. A test with
+  "our models off" must turn off **every** replacement system (`rounded.json` and `scenery.json` are separate), or it blames the game.
+  A quick check: cast a ray at the mesh data; if the piece hit doesn't have the shape on screen, something else is drawn there.
+- The owner asked for the previous rocks back after seeing the new rock picture, worn wall edges and Tripo boulders in play.
