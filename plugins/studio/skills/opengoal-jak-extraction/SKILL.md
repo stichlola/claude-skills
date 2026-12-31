@@ -1243,7 +1243,7 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 
 - A plant can be **tfrag, tie, wind tie or shrub**, and each needs its own replacement code. Look for its name in the
   trees' `proto_names` first: Sandover's `palmplant-top` is a **shrub** (its matrices are in `packed_vertices`; proto names
-  may end in `.mb`), not a wind tie as its leaf texture suggests.
+  may end in `.mb`), not a wind tie as its leaf texture suggests.  Shrub vertices want s,t **x 4096** (else a leaf shows one flat color: look at a new piece from 2-3 m, not 20).
 - **Moving models (merc)**: list and dump them from the .fr3 first (Jak Enhanced: `merc_dump <file.fr3> [<out dir> <name>]`).
   Keep one part per game draw, so each keeps its bone and its environment map; leave room between parts that turn separately.
 - Our own models must skip the "round the game's corners" pass: the plant went from 155k to 2.4M triangles before that.
