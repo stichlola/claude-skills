@@ -24,7 +24,7 @@ description: Turn a textured figure (Tripo, Hi3D, any mesh with a color texture)
 <!-- scripts:end -->
 
 Scripts are in `scripts/`, tested end to end on a 10 cm chibi (6 filaments, 0.12 mm, sliced without errors by the
-Bambu Studio CLI). **Not yet confirmed by a physical print**: update this line after the first one.
+Bambu Studio CLI). **Confirmed by a physical print** (chibi head, Bambu P3C, matte PLA): the second print came out clean.
 
 ## Why not "nearest filament per triangle"
 That is what ready-made converters do (e.g. `heyixuan2/bambu-studio-ai`, MIT, good for a quick draft). On figures it gives
@@ -59,6 +59,9 @@ Step 3 is the only one written per figure. The example's coordinates belong to t
 - **Refine only the borders**: a print mesh of 285k triangles has ~0.3 mm facets, visible in letters and irises. Splitting marked
   EDGES (not faces) keeps the mesh watertight: 285k to 372k instead of 2M.
 - **Nozzle filter**: a color in the minority within ~0.85 nozzle widths gives way. Eyes, buttons and logo are exempt.
+- **Horizontal lines on a multicolor head** (strongest on matte skin): the first print had them, the second did not. Changed in
+  between: printer recalibrated, walls inner-outer-inner, 3 walls, crosshatch infill instead of lightning, prime tower infill gap
+  100%. All changed together, so which one fixed it is unknown: apply them as a set.
 - Order of work: finish the geometry first. If expression or shape changes, run again from step 1.
 
 ## 3MF facts
