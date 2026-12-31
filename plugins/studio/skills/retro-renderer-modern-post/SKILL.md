@@ -2483,3 +2483,23 @@ rooms, the pass shed by the auto quality.
 - Screen-space rain needs a roof test per drop (a top-down height map, compared at the drop's position),
   plus a list of rooms where weather is off, plus a test over the camera for the drops on the lens.
 - Take the before/after photos in the real rooms and in a cutscene there, with heavy rain forced on.
+
+## Shallows under an opaque ocean, and rounding old pieces (lesson, Jak 1 Enhanced, Dec 2026)
+
+- A sea that "cuts the sand in straight steps" is usually not a shader fault: Jak 1 draws the mid ocean
+  as an opaque plane before the levels, and the near ocean's mesh leaves whole cells out along beaches.
+  No post effect can show a bed that was never kept. Draw the ground once more, clipped to just above
+  the sea (`gl_ClipDistance`), into its own color + depth target, and blend it over the sea by depth.
+- Take the edge from the ground's height against one sea level (plus a few cm of noise), never from the
+  water mesh. Then write that surface back into the water's depth, both ways (add where the mesh has no
+  cell, remove where a wave stands over dry sand), so reflections and caustics end at the same line.
+- Clip the bed above the highest wave, not at sea level, or bits of wave stay floating on the sand.
+- Skip pixels where something stands in front of the bed (rocks, characters). Test with the character
+  wading AND swimming. Cost at 1600x900 on a laptop RTX 5070: within the noise (9.7 ms both ways).
+- A fountain that glows is often its mist, not its drops or a light: log every sprite batch within a few
+  meters (picture name, blend, count, size) instead of guessing which one it is.
+- To modernize boxy props without changing the style, round the game's own triangles at level load
+  (PN triangles, same texture and vertex colors) before thinking of generated models.
+- Test trap: `goalc --cmd "(begin (listen-to-target ...) ...)"` resets the game when it exits; the
+  renderer restarts with stale GL names (black grass, black sky, GL_INVALID_VALUE floods). Keep goalc
+  open through a stdin pipe until the pictures are taken. `dev_goalc` is Jak 3 only.
