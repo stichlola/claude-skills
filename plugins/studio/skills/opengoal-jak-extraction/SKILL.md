@@ -1262,6 +1262,18 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   heights (min then max over ~0.75 m) and discard pixels whose four cells differ by more than a step. Blur the snow's *full* surface, not
   the ground. Roll the baked light off *before* the slope shading, or Haven's bright light leaves no relief. `fract(p*k)` hashes weave a
   visible pattern on large coordinates: hash integers.
+- **Snow, second round (2027-01-01):**
+  - Grey snow whatever its gain: the grade after it holds every pixel down. Keep a mask of where it lies and whiten
+    again after the grade, with the tint pulled to neutral.
+  - A hot reload of a shader past the driver's limit keeps the old program, so the pictures still look right, while the next
+    start has every effect off (NVIDIA: "too many instructions", 65,536 a program). After a change to a huge shader, start
+    the game afresh and look for `Failed to link`. Value noise by hash costs hundreds of instructions: read a noise table.
+  - Look at every stage of the build-up (cover 0.25, 0.35, 0.45, 0.6), not only at the full one: the sheet, the grass and the
+    roofs must whiten together.
+  - On leaves and flowers a partial white reads as a grey veil: put it in clumps, white or nothing.
+  - Cables far overhead passed for leaves and sent the ground beside them to the layer below (bare stripes). When a pattern
+    is odd, dump the grid along a line across it before changing the filter: the first guess was wrong here.
+  - Two games at once share the GPU: measure the fps of one alone.
 - The dev goalc (`dev_goalc.ps1`) builds **Jak 3 only**: for Jak 1/2 run `goalc.exe --user-auto --game jak1 --proj-path . --cmd "(mi)"` and
   check the date of `out/jak1/iso/GAME.CGO`. A GOAL symbol that reads 0 may just not be in the running build.
 - To walk Jak in a test run: `{"pad":{"stick":[x,y]}}` in `local/tuning_i<N>.json`.
