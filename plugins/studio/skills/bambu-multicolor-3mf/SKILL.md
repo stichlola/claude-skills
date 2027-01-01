@@ -16,6 +16,8 @@ description: Turn a textured figure (Tripo, Hi3D, any mesh with a color texture)
 | [`scripts/2_campiona.py`](scripts/2_campiona.py) | py 2_campiona.py CARTELLA  -> facce.npz (colore Lab, centro, normale, area) e i colori presenti per fascia di altezza, |
 | [`scripts/3_zone_esempio.py`](scripts/3_zone_esempio.py) | py 3_zone_esempio.py CARTELLA -> zone.npz |
 | [`scripts/4_colora.py`](scripts/4_colora.py) | py 4_colora.py CARTELLA STAMPA.stl [ugello_mm=0.4] [pezzo=N] -> stampa.npz |
+| [`scripts/4b_ingrossa.py`](scripts/4b_ingrossa.py) | py 4b_ingrossa.py CARTELLA spessore_mm [passo=0.08] -> stampa.npz: ingrossa di spessore_mm per lato la parte protetta (es. montatura occhiali) e la fonde alla mesh |
+| [`scripts/4c_bordi_lisci.py`](scripts/4c_bordi_lisci.py) | py 4c_bordi_lisci.py CARTELLA [sigma_mm=0.32] -> stampa.npz con bordi colore lisci (quella di prima resta in stampa_dentini.npz) |
 | [`scripts/5_scrivi_3mf.py`](scripts/5_scrivi_3mf.py) | py 5_scrivi_3mf.py CARTELLA USCITA.3mf "Nome" [profilo.json] -> progetto Bambu Studio gia' dipinto (paint_color per triangolo) |
 | [`scripts/6_anteprima.py`](scripts/6_anteprima.py) | blender -b --factory-startup --python 6_anteprima.py -- CARTELLA -> r0..r5.png: fronte, lato, retro, viso, busto, tre quarti |
 | [`scripts/7_anteprima_pezzi.py`](scripts/7_anteprima_pezzi.py) | blender -b --factory-startup --python 7_anteprima_pezzi.py -- STACCO_mm CARTELLA_SOPRA CARTELLA_SOTTO USCITA -> p0..p4.png, due pezzi dipinti insieme (STACCO 0 = montati, 14 = esplosi) |
@@ -40,6 +42,8 @@ Work in a scratch folder `W`, on COPIES of the .blend and STL. `BL` = Blender 5.
 | 3 | copy `3_zone_esempio.py` into `W`, adapt it, `MULTICOLOR=<scripts> py W/3_zone_esempio.py W` | areas on the dense mesh (`zone.npz`) |
 | 3b | `py logo.py W x0 x1 z0 z1 ymax threshold zcut` | only for a flat logo or text on the front: clean mask read from the texture |
 | 4 | `py 4_colora.py W print.stl 0.4` | areas onto the print mesh, denser triangles along borders, removes what the nozzle cannot print |
+| 4b | `py 4b_ingrossa.py W 0.2` | only if a thin part is fragile (glasses frame): thickens it by that many mm per side and fuses it |
+| 4c | `py 4c_bordi_lisci.py W` | **always**: saw-tooth color borders become smooth lines, eyes/mouth/buttons get their exact curves |
 | 5 | `py 5_scrivi_3mf.py W out.3mf "Name"` | painted Bambu project (refuses to overwrite) |
 | 6 | `BL -b --factory-startup --python 6_anteprima.py -- W` | six views `r0..r5.png`: LOOK at them, close up |
 | 7 | `bambu-studio.exe --slice 1 --outputdir W/sl out.3mf` | must end with 0; time and grams are at the top of the gcode |
@@ -58,6 +62,18 @@ Step 3 is the only one written per figure. The example's coordinates belong to t
   Forward-facing skin that lies BEHIND the frame plane is nose or cheek, not frame.
 - **Refine only the borders**: a print mesh of 285k triangles has ~0.3 mm facets, visible in letters and irises. Splitting marked
   EDGES (not faces) keeps the mesh watertight: 285k to 372k instead of 2M.
+- **Perfect color borders (step 4c)**. The smear comes from the file, not the printer: a border that follows triangle edges is a
+  saw. Refining triangles only makes the teeth smaller. What works: (1) spread each color over the surface (one implicit heat
+  step, ~0.32 mm, 0.12 near the eyes) and take the strongest; (2) CUT the triangles exactly where two colors tie, by splitting
+  edges, so the mesh stays closed; (3) never smooth eyes, highlights, painted lines and buttons: cut them along their own curve
+  (smoothing leaves notches in the iris); (4) a part with its own volume (glasses) gets its border from the boolean union, by
+  triangle origin, and its color found elsewhere is a stain to refill. Measured on a head: total border length 887 to 683 mm,
+  colored areas unchanged within about 0.5%. Letters are left as they are: the logo mask is already exact.
+- **Thicker thin parts (step 4b)**: distance field around the part, surface at the wanted offset, Taubin smoothing, union. Do not
+  blur the distance grid: it made the part thinner. 0.21 mm per side on a chibi scaled 120%: ring from 1.33 to 1.84 mm,
+  thinnest point from 0.94 to 1.54 mm.
+- **Check after welding**: merge only the two ends of zero-length edges. Merging every pair of coincident vertices created 8
+  non-manifold edges where two surfaces merely touch. Write coordinates with 7 decimals: with 5, rounding created duplicates.
 - **Nozzle filter**: a color in the minority within ~0.85 nozzle widths gives way. Eyes, buttons and logo are exempt.
 - **Horizontal lines on a multicolor head** (strongest on matte skin): the first print had them, the second did not. Changed in
   between: printer recalibrated, walls inner-outer-inner, 3 walls, crosshatch infill instead of lightning, prime tower infill gap
