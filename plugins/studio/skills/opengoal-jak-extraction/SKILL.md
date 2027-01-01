@@ -1262,6 +1262,14 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   heights (min then max over ~0.75 m) and discard pixels whose four cells differ by more than a step. Blur the snow's *full* surface, not
   the ground. Roll the baked light off *before* the slope shading, or Haven's bright light leaves no relief. `fract(p*k)` hashes weave a
   visible pattern on large coordinates: hash integers.
+- **Grass colors (2027-01-01):**
+  - Blades tinted from the floor on screen, with a test that rejects a floor of the "wrong" hue (rocks): compared with
+    another light's color it also fires at dusk and every blade jumps to the baked fallback (neon). Correct the hue, keep
+    the brightness, never switch source.
+  - Pale specks between the blades were not the relief nor the sun: the post's "this is a flame" test (near white,
+    red >= green) keeps such pixels ungraded. To find who paints a pixel, write a debug color at a point of the composite: what
+    survives it is painted later; then look at each later mask alone.
+  - All-black window captures, HUD included: the laptop's lid or screen was closed, not the renderer.
 - **Snow, second round (2027-01-01):**
   - Grey snow whatever its gain: the grade after it holds every pixel down. Keep a mask of where it lies and whiten
     again after the grade, with the tint pulled to neutral.
