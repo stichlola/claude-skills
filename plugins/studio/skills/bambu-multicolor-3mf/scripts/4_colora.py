@@ -23,6 +23,8 @@ def lb(p,nn):
             C[du]=bianco;C[du&I(*e[4:8])]=iride;C[du&I(*e[8:12])]=pupilla;C[du&(np.hypot(x-e[12],z-e[13])<e[14])]=bianco
             if 'palpebre' in Zo: # sguardo socchiuso: cx, alta, pendenza, bassa, spessore ciglia (linee in z)
                 k=Zo['palpebre'][np.argmin(abs(Zo['palpebre'][:,0]-e[0]))];su=k[1]+k[2]*(x-k[0])-.035*(x-k[0])**2;C[du&((z>su)|(z<k[3]+.03*(x-k[0])**2))]=pelle;C[du&(z>su)&(z<su+k[4])]=pupilla
+    if 'linee' in Zo: # linee curve dipinte (es. sorriso): cx, z al centro, salita ai lati, mezza larghezza x, mezzo spessore, ymax, colore
+        for l in Zo['linee']:u=(x-l[0])/l[3];C[(abs(u)<1)&(abs(z-l[1]-l[2]*u*u)<l[4]*np.sqrt((1-u**4).clip(0)))&(y<l[5])&(nn[:,1]<.2)&(C!=PR)]=int(l[6])
     if len(BT):
         cb,fondo=Zo['col_sfere'];C[C==cb]=fondo
         for b in BT:C[np.linalg.norm(p-b[:3],axis=1)<b[3]*1.04]=cb
@@ -56,6 +58,8 @@ A=m.face_adjacency;N=len(t);ar=m.area_faces
 # filetti piu' sottili dell'ugello: se in un raggio di mezzo ugello il colore e' in minoranza, cede
 cen=v[t].mean(1);K2=cKDTree(np.c_[cen,m.face_normals*.25]);es=np.zeros(N,bool)
 for e in EY:es|=(((cen[:,0]-e[0])/(e[2]*1.1))**2+((cen[:,2]-e[1])/(e[3]*1.1))**2<1)&(cen[:,1]<e[15])
+if 'linee' in Zo:
+    for l in Zo['linee']:es|=(abs(cen[:,0]-l[0])<l[3]+.2)&(abs(cen[:,2]-l[1]-l[2]*((cen[:,0]-l[0])/l[3])**2)<l[4]+.15)&(cen[:,1]<l[5])
 for b in BT:es|=np.linalg.norm(cen-b[:3],axis=1)<b[3]*1.2
 if LO is not None:x0,x1,z0,z1,ym=LO['box'];es|=(cen[:,0]>x0)&(cen[:,0]<x1)&(cen[:,2]>z0)&(cen[:,2]<z1)&(cen[:,1]<ym+.1)
 dk,ik=K2.query(np.c_[cen,m.face_normals*.25],k=60,distance_upper_bound=UG*.85,workers=6);ok=np.isfinite(dk);ik[~ok]=0;wk=ar[ik]*ok
