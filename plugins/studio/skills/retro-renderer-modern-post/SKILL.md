@@ -2503,3 +2503,15 @@ rooms, the pass shed by the auto quality.
 - Test trap: `goalc --cmd "(begin (listen-to-target ...) ...)"` resets the game when it exits; the
   renderer restarts with stale GL names (black grass, black sky, GL_INVALID_VALUE floods). Keep goalc
   open through a stdin pipe until the pictures are taken. `dev_goalc` is Jak 3 only.
+
+## Flat shaded sand, flashing triangles on a beach, slow tests (lesson, Jak Enhanced, Jan 2027)
+
+- "Never darker than X" written as `c * X / luma(c)` per pixel gives every pixel the same luma: the
+  ground turns into a flat sheet. Divide by the mean luma around the pixel (6 taps), its grain stays.
+- To find which step of a long post shader does the damage, store `c` at ~10 points of `main()` under a
+  debug uniform and photograph them all in one run: one look names the step.
+- Moving dark triangles on dry sand: a near ocean mesh whose waves rise above the beach. Discard it
+  where the ground's own height map is above the sea.
+- The game's particles pass through a light multiply: never test their colors with `g >= b` on equal
+  channels, leave a margin.
+- On a laptop check the battery before believing an fps number: unplugged, 59 fps became 20.
