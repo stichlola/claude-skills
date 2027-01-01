@@ -1258,5 +1258,12 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
   sample must not take that leaf's shade afterwards. (2) restless mirror far off: fade the waves' tilt with distance (25% from 110 m), for the
   mirror only, not the glints. (3) a pale band with straight sides: a late rule that restores "translucent light columns" took the
   translucent sea for one. To find such a rule force the water to black: what still shows is added after it.
+- **Snow as a height grid over the levels (2027-01-01):** rasterized from above, palm leaves and trunks become tall sheets: open the
+  heights (min then max over ~0.75 m) and discard pixels whose four cells differ by more than a step. Blur the snow's *full* surface, not
+  the ground. Roll the baked light off *before* the slope shading, or Haven's bright light leaves no relief. `fract(p*k)` hashes weave a
+  visible pattern on large coordinates: hash integers.
+- The dev goalc (`dev_goalc.ps1`) builds **Jak 3 only**: for Jak 1/2 run `goalc.exe --user-auto --game jak1 --proj-path . --cmd "(mi)"` and
+  check the date of `out/jak1/iso/GAME.CGO`. A GOAL symbol that reads 0 may just not be in the running build.
+- To walk Jak in a test run: `{"pad":{"stick":[x,y]}}` in `local/tuning_i<N>.json`.
 - After a shader edit wait ~10 s for the hot reload before comparing, and look for `C9999` in the log: on a failed compile the old shader stays.
 - The owner asked for the previous rocks back after seeing the new rock picture, worn wall edges and Tripo boulders in play.
