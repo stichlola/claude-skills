@@ -1287,3 +1287,21 @@ Before tuning, show every ingredient by itself in one run (hot-reloaded shader, 
 - To walk Jak in a test run: `{"pad":{"stick":[x,y]}}` in `local/tuning_i<N>.json`.
 - After a shader edit wait ~10 s for the hot reload before comparing, and look for `C9999` in the log: on a failed compile the old shader stays.
 - The owner asked for the previous rocks back after seeing the new rock picture, worn wall edges and Tripo boulders in play.
+
+## Remaking a beach's small props without credits (lesson, Jak Enhanced, 2027-01-02)
+
+Scripts in the jak-enhanced repo: `scripts/enhanced/beach_leaf.py`, `beach_props.py`, `beach_rocks.py`.
+
+- **One piece, several names**: the same mesh has a name per level (`bch-shrub-grass` = `shrub-grass-03`, `shrubpebbles-02` =
+  `shrubrocks`, `groundonlyrock-02` = `lil-bigrock-02`). Compare triangles and size in `proto_sheet.py`'s list before mapping.
+- **Old flat pieces left beside the new ones**: added vegetation had already copied the game's cards. Skip pieces that have a model.
+- **Boxy rocks for free in Blender**: close the game's own mesh, voxel remesh, smooth, carve leaning wavy layers, decimate, bake color and
+  normals. It keeps its place, so free-standing rocks open no cracks. Wide high-contrast bands look like a tiger: thin lines, soft
+  grooves, and the finest veins as shader noise in the bake (finer than the mesh). Take the colors from the game texture's 5% / mean /
+  95%, or the rock looks red beside its walls.
+- **Leaf with real edges**: ask for one leaf laid flat on white, trace its outline into the mesh, spread the rim's colors over the white.
+  Close small gaps for the outline only, never for the colors (white holes).
+- **Flat tinted bands at a fixed height over the ground** came from a screen-space water test: it compared against a depth copy that holds
+  the ground where no water was drawn. Check that the water really changed that pixel.
+- **Flat light bands on level ground**: neighboring vertex normals with opposite signs, interpolated through zero. Give a face's corners one side.
+- Don't even out shading by sampling the picture around a pixel: it leaves pale rims round everything that stands there.
