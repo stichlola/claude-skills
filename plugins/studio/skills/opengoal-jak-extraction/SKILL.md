@@ -1305,3 +1305,10 @@ Scripts in the jak-enhanced repo: `scripts/enhanced/beach_leaf.py`, `beach_props
   the ground where no water was drawn. Check that the water really changed that pixel.
 - **Flat light bands on level ground**: neighboring vertex normals with opposite signs, interpolated through zero. Give a face's corners one side.
 - Don't even out shading by sampling the picture around a pixel: it leaves pale rims round everything that stands there.
+- **Rocks that "just cut through" the sand**: the owner noticed. What worked: find each stone's outline where it meets the ground, lay a low
+  collar of the ground's own sand round it (uv, baked light and normal taken from the ground triangle under each vertex, so no seam),
+  higher to windward, a tail to leeward, the rim 1 cm under the ground. Groups of stones: settle each one on its own ground height first.
+- **A pale hard-edged strip along the shore** was the flame detector: the ocean had overwritten the sand's material tag there. When a
+  strip skips all shading, view the masks (`tune_fx_debug` 9) before touching the water.
+- Tests: `debug.photo` stays on after a picture run, so walk Jak (`pad.stick`, y -1 = away from the camera) in a fresh game. `far` and
+  `near` are macros on Windows: not for C++ names.
